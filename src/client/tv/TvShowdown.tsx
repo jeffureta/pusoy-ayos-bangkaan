@@ -1,0 +1,209 @@
+import React from 'react';
+import type {
+  Card,
+  MatchupResult,
+  PublicSeatView,
+  ShowdownStage,
+  TvViewState,
+} from '../../shared/types.js';
+import { PlayingCard } from '../components/PlayingCard.js';
+
+export interface TvShowdownProps {
+  state: TvViewState;
+  onNextStage: () => void;
+  onStartRound: () => void;
+  onPassBangka: () => void;
+  onOpenRules: () => void;
+  onResetTable: () => void;
+}
+
+const STAGES: ShowdownStage[] = ['NATURALS', 'FRONT', 'MIDDLE', 'BACK', 'SUMMARY'];
+
+function isRowRevealed(stage: ShowdownStage | null, row: 'front' | 'middle' | 'back'): boolean {
+  if (!stage) return true;
+  if (stage === 'NATURALS') return false;
+  if (stage === 'FRONT') return row === 'front';
+  if (stage === 'MIDDLE') return row === 'front' || row === 'middle';
+  return true; // BACK or SUMMARY
+}
+
+const renderRowCards = (cards: Card[] | undefined, count: number, revealed: boolean) => {
+  if (!revealed || !cards) {
+    return Array.from({ length: count }).map((_, idx) => (
+      <PlayingCard key={idx} faceDown size="xs" />
+    ));
+  }
+  return cards.map((card) => <PlayingCard key={card.id} card={card} size="xs" />);
+};
+
+export const TvShowdown: React.FC<TvShowdownProps> = ({
+  state,
+  onNextStage,
+  onStartRound,
+  onPassBangka,
+  onOpenRules,
+  onResetTable,
+}) => {
+  const stage = state.showdownStage ?? (state.phase === 'ROUND_SUMMARY' ? 'SUMMARY' : 'NATURALS');
+  const stageIdx = STAGES.indexOf(stage);
+  const isSummary = state.phase === 'ROUND_SUMMARY' || stage === 'SUMMARY';
+
+  const getMatchupForSeat = (seat: PublicSeatView): MatchupResult | undefined =>
+    state.roundResult?.matchups.find((m) => m.mananayaSeat === seat.seatIndex);
+
+  const getRowClass = (seat: PublicSeatView, row: 'front' | 'middle' | 'back'): string => {
+    if (seat.isBangka || !isRowRevealed(stage, row)) return 'tv-showdown-row';
+    const matchup = getMatchupForSeat(seat);
+    const comp = matchup?.rows.find((r) => r.row === row);
+    if (!comp || comp.winner === 'TIE') return 'tv-showdown-row';
+    return comp.winner === 'MANANAYA' ? 'tv-showdown-row row-win' : 'tv-showdown-row row-lose';
+  };
+
+  return (
+    <div className="tv-showdown-main">
+      {/* Stage Progress Bar */}
+      <div className="tv-showdown-stage-bar">
+        <div className="tv-stage-steps">
+          {STAGES.map((s, idx) => (
+            <span
+              key={s}
+              className={`tv-stage-step ${
+                idx === stageIdx ? 'active' : idx < stageIdx ? 'done' : ''
+              }`}
+            >
+              {s}
+            </span>
+          ))}
+        </div>
+        <span style={{ fontWeight: 800, color: 'var(--gold)' }}>
+          Round {state.roundNumber}
+        </span>
+      </div>
+
+      {/* 4-Seat Reveal Grid */}
+      <div className="tv-showdown-grid">
+        {state.seats.map((seat) => {
+          const isBangka = seat.isBangka || seat.seatIndex === state.bangkaSeat;
+          const matchup = !isBangka ? getMatchupForSeat(seat) : undefined;
+          const delta = seat.roundDelta ?? state.roundResult?.seatDeltas[seat.seatIndex] ?? 0;
+
+          return (
+            <div
+              key={seat.seatIndex}
+              className={`tv-showdown-seat ${isBangka ? 'is-bangka' : ''}`}
+            >
+              <div className="tv-player-header">
+                <div className="tv-seat-identity">
+                  <span className="tv-player-name">{seat.name}</span>
+                </div>
+                {isBangka ? (
+                  <span className="tv-badge tv-badge-gold">👑 Bangka</span>
+                ) : (
+                  <span className="tv-badge tv-badge-taya">{seat.taya}x</span>
+                )}
+              </div>
+
+              {/* Callout Badges */}
+              <div className="tv-callout-badges">
+                {seat.isFoul && <span className="tv-callout tv-callout-sunog">SUNOG!</span>}
+                {seat.natural?.isNatural && (
+                  <span className="tv-callout tv-callout-especial">
+                    ESPECIAL! {seat.natural.label ?? ''}
+                  </span>
+                )}
+                {seat.roundStatus === 'SURRENDERED' && (
+                  <span className="tv-callout tv-callout-suko">SUKÔ</span>
+                )}
+                {isSummary && matchup?.scoopWinner && (
+                  <span className="tv-callout tv-callout-sapaw">
+                    SAPAW! ({matchup.scoopWinner === 'MANANAYA' ? 'WIN' : 'BANGKA'})
+                  </span>
+                )}
+              </div>
+
+              {/* 3 Rows: Front, Middle, Back */}
+              <div className="tv-showdown-rows">
+                <div className={getRowClass(seat, 'front')}>
+                  <span className="tv-row-label">Front (Ulo)</span>
+                  <div className="tv-showdown-cards">
+                    {renderRowCards(seat.revealedAyos?.front, 3, isRowRevealed(stage, 'front'))}
+                  </div>
+                </div>
+
+                <div className={getRowClass(seat, 'middle')}>
+                  <span className="tv-row-label">Middle (Gitna)</span>
+                  <div className="tv-showdown-cards">
+                    {renderRowCards(seat.revealedAyos?.middle, 5, isRowRevealed(stage, 'middle'))}
+                  </div>
+                </div>
+
+                <div className={getRowClass(seat, 'back')}>
+                  <span className="tv-row-label">Back (Paa)</span>
+                  <div className="tv-showdown-cards">
+                    {renderRowCards(seat.revealedAyos?.back, 5, isRowRevealed(stage, 'back'))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Scoreboard & Delta */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  borderTop: '1px solid rgba(255,255,255,0.1)',
+                  paddingTop: 6,
+                }}
+              >
+                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 700 }}>
+                  Total: {seat.chips >= 0 ? `+${seat.chips}` : seat.chips}
+                </span>
+                {isSummary && (
+                  <span
+                    className={`tv-delta-pill ${
+                      delta >= 0 ? 'tv-delta-pos' : 'tv-delta-neg'
+                    }`}
+                  >
+                    {delta >= 0 ? `+${delta}` : delta}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Host Controls Footer */}
+      <footer className="tv-showdown-footer">
+        <div style={{ fontSize: '0.95rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+          {isSummary
+            ? 'Round complete — review scores or deal the next round.'
+            : `Revealing: ${stage}`}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          {!isSummary ? (
+            <button type="button" className="tv-btn tv-btn-gold" onClick={onNextStage}>
+              Next Reveal →
+            </button>
+          ) : (
+            <>
+              <button type="button" className="tv-btn" onClick={onResetTable}>
+                Back to Lobby
+              </button>
+              <button type="button" className="tv-btn" onClick={onOpenRules}>
+                House Rules
+              </button>
+              <button type="button" className="tv-btn" onClick={onPassBangka}>
+                Pass Bangka
+              </button>
+              <button type="button" className="tv-btn tv-btn-gold" onClick={onStartRound}>
+                Deal Next Round
+              </button>
+            </>
+          )}
+        </div>
+      </footer>
+    </div>
+  );
+};
