@@ -1,0 +1,110 @@
+:root {
+  --felt-bg: #0b3d2e;
+  --felt-dark: #07261d;
+  --felt-border: #135c46;
+  --gold: #f5c542;
+  --gold-dim: #c99e2c;
+  --crimson: #dc2626;
+  --text-primary: #f8fafc;
+  --text-muted: #94a3b8;
+  --card-bg: #ffffff;
+  --card-border: #cbd5e1;
+  --card-red: #dc2626;
+  --card-black: #0f172a;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: radial-gradient(circle at center, var(--felt-bg) 0%, var(--felt-dark) 100%);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.playing-card {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--card-bg);
+  border: 1.5px solid var(--card-border);
+  border-radius: 8px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+  padding: 4px 6px;
+  font-weight: 700;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.playing-card.red {
+  color: var(--card-red);
+}
+
+.playing-card.black {
+  color: var(--card-black);
+}
+
+.playing-card.selected {
+  transform: translateY(-8px);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold), 0 8px 16px rgba(0, 0, 0, 0.45);
+}
+
+.playing-card.highlight {
+  border-color: var(--gold);
+  box-shadow: 0 0 12px rgba(245, 197, 66, 0.6);
+}
+
+.playing-card.face-down {
+  background: repeating-linear-gradient(
+    45deg,
+    #1e3a8a,
+    #1e3a8a 6px,
+    #1d4ed8 6px,
+    #1d4ed8 12px
+  );
+  border-color: #93c5fd;
+}
+
+.playing-card.size-xs {
+  width: 34px;
+  height: 48px;
+  font-size: 11px;
+  border-radius: 5px;
+  padding: 2px 3px;
+}
+
+.playing-card.size-sm {
+  width: 46px;
+  height: 64px;
+  font-size: 13px;
+}
+
+.playing-card.size-md {
+  width: 58px;
+  height: 82px;
+  font-size: 15px;
+}
+
+.playing-card.size-lg {
+  width: 72px;
+  height: 102px;
+  font-size: 18px;
+}
