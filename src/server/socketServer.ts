@@ -116,6 +116,19 @@ export async function createGameServer(
     return room;
   };
 
+  const syncSocketState = (socket: TypedSocket): void => {
+    const meta = socketMeta.get(socket.id);
+    if (!meta) return;
+    const room = rooms.get(meta.roomCode);
+    if (!room) return;
+    if (meta.role === 'phone' && meta.seatIndex !== undefined) {
+      const view = room.getPhoneView(meta.seatIndex);
+      if (view) socket.emit('phone:state', view);
+    } else if (meta.role === 'tv') {
+      socket.emit('tv:state', room.getTvView());
+    }
+  };
+
   const runSocketAction = async <T extends AckResult>(
     socket: TypedSocket,
     event: string,
@@ -145,6 +158,7 @@ export async function createGameServer(
           source: event,
           timestamp,
         });
+        syncSocketState(socket);
       }
       ack?.(result);
     } catch (err) {

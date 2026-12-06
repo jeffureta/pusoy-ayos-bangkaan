@@ -269,4 +269,105 @@ describe('socketServer integration', () => {
     expect(onErrorLog).toHaveBeenCalledTimes(1);
     expect(onErrorLog.mock.calls[0][0]).toContain('[ERROR]');
   });
+
+  it('automatically broadcasts SHOWDOWN to tv:state and phone:state when timer expires', async () => {
+    const srv = await createGameServer({ port: 0, botDelayMs: 0 });
+    cleanups.push(() => srv.close());
+
+    const baseUrl = `http://127.0.0.1:${srv.port}`;
+    const tvSocket: TestSocket = ioc(baseUrl, { transports: ['websocket'] });
+    const phoneSocket: TestSocket = ioc(baseUrl, { transports: ['websocket'] });
+    cleanups.push(async () => {
+      tvSocket.disconnect();
+      phoneSocket.disconnect();
+    });
+
+    await Promise.all([
+      new Promise<void>((res) => tvSocket.on('connect', () => res())),
+      new Promise<void>((res) => phoneSocket.on('connect', () => res())),
+    ]);
+
+    const tvStates: TvViewState[] = [];
+    const phoneStates: PhoneViewState[] = [];
+    tvSocket.on('tv:state', (s) => tvStates.push(s));
+    phoneSocket.on('phone:state', (s) => phoneStates.push(s));
+
+    const createRes = await new Promise<{ ok: boolean; roomCode?: string }>((resolve) =>
+      tvSocket.emit('tv:create_or_join', {}, resolve)
+    );
+    expect(createRes.ok).toBe(true);
+
+    await new Promise((resolve) =>
+      phoneSocket.emit('phone:join', { roomCode: createRes.roomCode!, name: 'Alice' }, resolve)
+    );
+    for (let i = 0; i < 3; i++) {
+      await new Promise((resolve) => tvSocket.emit('tv:add_bot', {}, resolve));
+    }
+    await new Promise((resolve) =>
+      tvSocket.emit('tv:set_rules', { rules: { timerSeconds: 1 } }, resolve)
+    );
+    await new Promise((resolve) => tvSocket.emit('tv:start_round', resolve));
+
+    await new Promise((r) => setTimeout(r, 1200));
+
+    expect(tvStates[tvStates.length - 1]?.phase).toBe('SHOWDOWN');
+    expect(phoneStates[phoneStates.length - 1]?.phase).toBe('SHOWDOWN');
+  });
+
+  it('self-heals stale client state by emitting fresh phone:state on failed phone:lock_ayos in SHOWDOWN', async () => {
+    const srv = await createGameServer({ port: 0, botDelayMs: 0 });
+    cleanups.push(() => srv.close());
+
+    const baseUrl = `http://127.0.0.1:${srv.port}`;
+    const tvSocket: TestSocket = ioc(baseUrl, { transports: ['websocket'] });
+    const phoneSocket: TestSocket = ioc(baseUrl, { transports: ['websocket'] });
+    cleanups.push(async () => {
+      tvSocket.disconnect();
+      phoneSocket.disconnect();
+    });
+
+    await Promise.all([
+      new Promise<void>((res) => tvSocket.on('connect', () => res())),
+      new Promise<void>((res) => phoneSocket.on('connect', () => res())),
+    ]);
+
+    const phoneStates: PhoneViewState[] = [];
+    const phoneErrors: RoomErrorPayload[] = [];
+    phoneSocket.on('phone:state', (s) => phoneStates.push(s));
+    phoneSocket.on('room:error', (e) => phoneErrors.push(e));
+
+    const createRes = await new Promise<{ ok: boolean; roomCode?: string }>((resolve) =>
+      tvSocket.emit('tv:create_or_join', {}, resolve)
+    );
+    await new Promise((resolve) =>
+      phoneSocket.emit('phone:join', { roomCode: createRes.roomCode!, name: 'Alice' }, resolve)
+    );
+    for (let i = 0; i < 3; i++) {
+      await new Promise((resolve) => tvSocket.emit('tv:add_bot', {}, resolve));
+    }
+    await new Promise((resolve) =>
+      tvSocket.emit('tv:set_rules', { rules: { timerSeconds: 1 } }, resolve)
+    );
+    await new Promise((resolve) => tvSocket.emit('tv:start_round', resolve));
+
+    await new Promise((r) => setTimeout(r, 1200));
+
+    const hand = phoneStates[phoneStates.length - 1].hand;
+    const statesBefore = phoneStates.length;
+
+    const lockRes = await new Promise<{ ok: boolean; error?: string }>((resolve) =>
+      phoneSocket.emit(
+        'phone:lock_ayos',
+        { ayos: { front: hand.slice(0, 3), middle: hand.slice(3, 8), back: hand.slice(8, 13) } },
+        resolve
+      )
+    );
+
+    expect(lockRes).toEqual({ ok: false, error: 'Not in arranging phase' });
+    expect(phoneErrors.length).toBe(1);
+    expect(phoneErrors[0].source).toBe('phone:lock_ayos');
+    expect(phoneErrors[0].message).toBe('Not in arranging phase');
+    expect(phoneStates.length).toBeGreaterThan(statesBefore);
+    expect(phoneStates[phoneStates.length - 1].phase).toBe('SHOWDOWN');
+  });
 });

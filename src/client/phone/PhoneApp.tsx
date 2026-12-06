@@ -7,7 +7,7 @@ import { PhoneJoin } from './PhoneJoin.js';
 import { PhoneResult } from './PhoneResult.js';
 
 export const PhoneApp: React.FC = () => {
-  const { socket, connected, phoneState, errors, pushError, dismissError, clearErrors } =
+  const { socket, connected, phoneState, errors, pushError, dismissError, clearErrors, emitAction } =
     useGameSocket('phone');
 
   const handleError = (msg: string) => {
@@ -30,6 +30,7 @@ export const PhoneApp: React.FC = () => {
           connected={connected}
           phoneState={null}
           onError={handleError}
+          emitAction={emitAction}
         />
       )}
 
@@ -39,6 +40,7 @@ export const PhoneApp: React.FC = () => {
           connected={connected}
           phoneState={phoneState}
           onError={handleError}
+          emitAction={emitAction}
         />
       )}
 
@@ -46,7 +48,7 @@ export const PhoneApp: React.FC = () => {
         <CardArranger
           socket={socket}
           phoneState={phoneState}
-          onError={handleError}
+          emitAction={emitAction}
         />
       )}
 
@@ -62,6 +64,7 @@ export const PhoneApp: React.FC = () => {
             connected={connected}
             phoneState={phoneState}
             onError={handleError}
+            emitAction={emitAction}
           />
         </>
       )}

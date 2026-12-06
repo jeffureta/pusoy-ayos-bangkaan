@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { RoomManager } from '../../src/server/roomManager.js';
 import type { Ayos, Card, SeatIndex } from '../../src/shared/types.js';
 
@@ -171,5 +171,33 @@ describe('RoomManager', () => {
     const passRes = rm.passBangka(2 as SeatIndex);
     expect(passRes.ok).toBe(true);
     expect(rm.getTvView().bangkaSeat).toBe(2);
+  });
+
+  it('calls onStateChange on timer expiry and auto-locks into SHOWDOWN', () => {
+    vi.useFakeTimers();
+    try {
+      const onStateChange = vi.fn();
+      const rm = new RoomManager({
+        roomCode: 'TIME',
+        botDelayMs: 0,
+        onStateChange,
+      });
+      rm.setRules({ rules: { timerSeconds: 2 } });
+      rm.joinPlayer('Alice');
+      rm.addBot();
+      rm.addBot();
+      rm.addBot();
+
+      rm.startRound();
+      onStateChange.mockClear();
+
+      vi.advanceTimersByTime(2000);
+
+      expect(onStateChange).toHaveBeenCalled();
+      expect(rm.getTvView().phase).toBe('SHOWDOWN');
+      expect(rm.getPhoneView(0)!.phase).toBe('SHOWDOWN');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

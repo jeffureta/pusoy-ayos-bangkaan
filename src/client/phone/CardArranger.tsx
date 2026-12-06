@@ -6,7 +6,7 @@ import {
 } from '../../engine/index.js';
 import type { Card, PhoneViewState, Suit } from '../../shared/types.js';
 import { PlayingCard } from '../components/PlayingCard.js';
-import type { GameSocket } from '../hooks/useGameSocket.js';
+import type { GameSocket, useGameSocket } from '../hooks/useGameSocket.js';
 
 type RowKey = 'front' | 'middle' | 'back';
 
@@ -26,13 +26,13 @@ const SUIT_ORDER: Record<Suit, number> = {
 export interface CardArrangerProps {
   socket: GameSocket | null;
   phoneState: PhoneViewState;
-  onError: (msg: string) => void;
+  emitAction: ReturnType<typeof useGameSocket>['emitAction'];
 }
 
 export const CardArranger: React.FC<CardArrangerProps> = ({
   socket,
   phoneState,
-  onError,
+  emitAction,
 }) => {
   const [front, setFront] = useState<Card[]>([]);
   const [middle, setMiddle] = useState<Card[]>([]);
@@ -167,17 +167,14 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
   };
 
   const submitLockAyos = () => {
-    if (!socket || busy || !allPlaced) return;
+    if (!socket || !socket.connected || busy || !allPlaced) return;
     setBusy(true);
     setShowFoulConfirm(false);
-    socket.emit(
+    emitAction(
       'phone:lock_ayos',
       { ayos: { front, middle, back } },
-      (res) => {
+      () => {
         setBusy(false);
-        if (!res.ok) {
-          onError(res.error ?? 'Failed to lock in Ayos.');
-        }
       }
     );
   };
@@ -192,25 +189,19 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
   };
 
   const handleSurrender = () => {
-    if (!socket || busy) return;
+    if (!socket || !socket.connected || busy) return;
     setBusy(true);
     setShowSurrenderConfirm(false);
-    socket.emit('phone:surrender', (res) => {
+    emitAction('phone:surrender', () => {
       setBusy(false);
-      if (!res.ok) {
-        onError(res.error ?? 'Could not surrender.');
-      }
     });
   };
 
   const handleDeclareNatural = () => {
-    if (!socket || busy) return;
+    if (!socket || !socket.connected || busy) return;
     setBusy(true);
-    socket.emit('phone:declare_natural', (res) => {
+    emitAction('phone:declare_natural', () => {
       setBusy(false);
-      if (!res.ok) {
-        onError(res.error ?? 'Could not declare natural.');
-      }
     });
   };
 

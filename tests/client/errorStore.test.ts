@@ -124,4 +124,28 @@ describe('errorStore', () => {
     expect(formatted).toContain('Details: Need at least 2 players');
     expect(formatted).toContain('[2026-12-06T12:00:00.000Z] [socket] Disconnected');
   });
+
+  it('deduplicates phone:lock_ayos error pushed from room:error and emitAction ack within 500ms', () => {
+    const baseTime = Date.parse('2026-12-06T12:00:00.000Z');
+    const fromRoomError: AppErrorEntry = {
+      id: 'err-room',
+      source: 'phone:lock_ayos',
+      message: 'Not in arranging phase',
+      timestamp: new Date(baseTime).toISOString(),
+    };
+    const fromEmitActionAck: AppErrorEntry = {
+      id: 'err-ack',
+      source: 'phone:lock_ayos',
+      message: 'Not in arranging phase',
+      timestamp: new Date(baseTime + 200).toISOString(),
+    };
+
+    let list = appendError([], fromRoomError);
+    list = appendError(list, fromEmitActionAck);
+
+    expect(list).toHaveLength(1);
+    expect(list[0].id).toBe('err-room');
+    expect(list[0].source).toBe('phone:lock_ayos');
+    expect(list[0].message).toBe('Not in arranging phase');
+  });
 });
