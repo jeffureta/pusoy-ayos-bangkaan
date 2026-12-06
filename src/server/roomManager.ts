@@ -411,6 +411,7 @@ export class RoomManager {
       }
     }
     this.checkAllLocked();
+    this.notify();
   }
 
   lockAyos(seatIndex: SeatIndex, ayos: Ayos): AckResult {

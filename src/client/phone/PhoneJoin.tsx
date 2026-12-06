@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { TAYA_MULTIPLIERS } from '../../shared/constants.js';
 import type { PhoneViewState } from '../../shared/types.js';
-import { PLAYER_TOKEN_STORAGE_KEY, type GameSocket } from '../hooks/useGameSocket.js';
+import { PLAYER_TOKEN_STORAGE_KEY, type GameSocket, type useGameSocket } from '../hooks/useGameSocket.js';
 
 export interface PhoneJoinProps {
   socket: GameSocket | null;
   connected: boolean;
   phoneState: PhoneViewState | null;
   onError: (msg: string) => void;
+  emitAction: ReturnType<typeof useGameSocket>['emitAction'];
 }
 
 export const PhoneJoin: React.FC<PhoneJoinProps> = ({
@@ -15,6 +16,7 @@ export const PhoneJoin: React.FC<PhoneJoinProps> = ({
   connected,
   phoneState,
   onError,
+  emitAction,
 }) => {
   const [roomCode, setRoomCode] = useState(() => {
     const params = new URLSearchParams(window.location.search);
@@ -49,17 +51,15 @@ export const PhoneJoin: React.FC<PhoneJoinProps> = ({
       return;
     }
 
+    if (!socket || !socket.connected || joining) return;
     setJoining(true);
     const existingToken = localStorage.getItem(PLAYER_TOKEN_STORAGE_KEY) ?? undefined;
-    socket.emit(
+    emitAction(
       'phone:join',
       { roomCode: cleanRoom, name: cleanName, token: existingToken },
       (res) => {
         setJoining(false);
-        if (!res.ok) {
-          onError(res.error ?? 'Failed to join table.');
-          return;
-        }
+        if (!res.ok) return;
         if (res.token) {
           localStorage.setItem(PLAYER_TOKEN_STORAGE_KEY, res.token);
         }
@@ -68,24 +68,18 @@ export const PhoneJoin: React.FC<PhoneJoinProps> = ({
   };
 
   const handleSetTaya = (taya: number) => {
-    if (!socket || busyAction) return;
+    if (!socket || !socket.connected || busyAction) return;
     setBusyAction(true);
-    socket.emit('phone:set_taya', { taya }, (res) => {
+    emitAction('phone:set_taya', { taya }, () => {
       setBusyAction(false);
-      if (!res.ok) {
-        onError(res.error ?? 'Could not update Taya.');
-      }
     });
   };
 
   const handlePassBangka = () => {
-    if (!socket || busyAction) return;
+    if (!socket || !socket.connected || busyAction) return;
     setBusyAction(true);
-    socket.emit('tv:pass_bangka', {}, (res) => {
+    emitAction('tv:pass_bangka', {}, () => {
       setBusyAction(false);
-      if (!res.ok) {
-        onError(res.error ?? 'Could not pass Bangka.');
-      }
     });
   };
 
