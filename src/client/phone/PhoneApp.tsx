@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { PersistentErrorBox } from '../components/PersistentErrorBox.js';
 import { useGameSocket } from '../hooks/useGameSocket.js';
 import '../styles/phone.css';
 import { CardArranger } from './CardArranger.js';
@@ -6,15 +7,11 @@ import { PhoneJoin } from './PhoneJoin.js';
 import { PhoneResult } from './PhoneResult.js';
 
 export const PhoneApp: React.FC = () => {
-  const { socket, connected, phoneState, errorToast, clearError } =
+  const { socket, connected, phoneState, errors, pushError, dismissError, clearErrors } =
     useGameSocket('phone');
-  const [localError, setLocalError] = useState<string | null>(null);
-
-  const activeError = localError ?? errorToast;
 
   const handleError = (msg: string) => {
-    setLocalError(msg);
-    setTimeout(() => setLocalError(null), 4000);
+    pushError({ source: 'phone', message: msg });
   };
 
   return (
@@ -69,22 +66,11 @@ export const PhoneApp: React.FC = () => {
         </>
       )}
 
-      {activeError && (
-        <div className="error-toast" role="alert">
-          <span>{activeError}</span>
-          <button
-            type="button"
-            className="phone-btn phone-btn-secondary"
-            style={{ minHeight: 32, padding: '4px 8px', fontSize: 12 }}
-            onClick={() => {
-              setLocalError(null);
-              clearError();
-            }}
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
+      <PersistentErrorBox
+        errors={errors}
+        onDismiss={dismissError}
+        onClearAll={clearErrors}
+      />
     </div>
   );
 };

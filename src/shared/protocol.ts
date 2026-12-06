@@ -64,8 +64,15 @@ export interface ClientToServerEvents {
   'phone:leave': (ack?: (res: AckResult) => void) => void;
 }
 
+export interface RoomErrorPayload {
+  message: string;
+  source?: string;
+  timestamp?: string;
+  details?: string;
+}
+
 export interface ServerToClientEvents {
   'tv:state': (state: TvViewState) => void;
   'phone:state': (state: PhoneViewState) => void;
-  'room:error': (payload: { message: string }) => void;
+  'room:error': (payload: RoomErrorPayload) => void;
 }

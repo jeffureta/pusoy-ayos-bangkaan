@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { HouseRulesModal } from '../components/HouseRulesModal.js';
+import { PersistentErrorBox } from '../components/PersistentErrorBox.js';
 import { useGameSocket } from '../hooks/useGameSocket.js';
 import '../styles/tv.css';
 import { TvLobby } from './TvLobby.js';
@@ -7,7 +8,8 @@ import { TvShowdown } from './TvShowdown.js';
 import { TvTable } from './TvTable.js';
 
 export const TvApp: React.FC = () => {
-  const { socket, connected, tvState, errorToast } = useGameSocket('tv');
+  const { socket, connected, tvState, errors, dismissError, clearErrors, emitAction } =
+    useGameSocket('tv');
   const [rulesOpen, setRulesOpen] = useState(false);
 
   useEffect(() => {
@@ -18,7 +20,11 @@ export const TvApp: React.FC = () => {
 
   return (
     <div className="tv-viewport">
-      {errorToast && <div className="tv-error-toast">{errorToast}</div>}
+      <PersistentErrorBox
+        errors={errors}
+        onDismiss={dismissError}
+        onClearAll={clearErrors}
+      />
 
       <header className="tv-header">
         <div className="tv-title-group">
@@ -46,22 +52,22 @@ export const TvApp: React.FC = () => {
       ) : tvState.phase === 'LOBBY' ? (
         <TvLobby
           state={tvState}
-          onAddBot={(seatIndex) => socket?.emit('tv:add_bot', { seatIndex })}
-          onRemoveBot={(seatIndex) => socket?.emit('tv:remove_bot', { seatIndex })}
-          onMakeBangka={(targetSeat) => socket?.emit('tv:pass_bangka', { targetSeat })}
+          onAddBot={(seatIndex) => emitAction('tv:add_bot', { seatIndex })}
+          onRemoveBot={(seatIndex) => emitAction('tv:remove_bot', { seatIndex })}
+          onMakeBangka={(targetSeat) => emitAction('tv:pass_bangka', { targetSeat })}
           onOpenRules={() => setRulesOpen(true)}
-          onStartRound={() => socket?.emit('tv:start_round')}
+          onStartRound={() => emitAction('tv:start_round')}
         />
       ) : tvState.phase === 'ARRANGING' ? (
         <TvTable state={tvState} />
       ) : (
         <TvShowdown
           state={tvState}
-          onNextStage={() => socket?.emit('tv:next_showdown_stage')}
-          onStartRound={() => socket?.emit('tv:start_round')}
-          onPassBangka={() => socket?.emit('tv:pass_bangka', {})}
+          onNextStage={() => emitAction('tv:next_showdown_stage')}
+          onStartRound={() => emitAction('tv:start_round')}
+          onPassBangka={() => emitAction('tv:pass_bangka', {})}
           onOpenRules={() => setRulesOpen(true)}
-          onResetTable={() => socket?.emit('tv:reset_table')}
+          onResetTable={() => emitAction('tv:reset_table')}
         />
       )}
 
@@ -70,8 +76,8 @@ export const TvApp: React.FC = () => {
           isOpen={rulesOpen}
           rules={tvState.rules}
           onClose={() => setRulesOpen(false)}
-          onSelectPreset={(preset) => socket?.emit('tv:set_rules', { preset })}
-          onUpdateRules={(rules) => socket?.emit('tv:set_rules', { rules })}
+          onSelectPreset={(preset) => emitAction('tv:set_rules', { preset })}
+          onUpdateRules={(rules) => emitAction('tv:set_rules', { rules })}
         />
       )}
     </div>
