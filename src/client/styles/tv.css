@@ -836,6 +836,24 @@
   animation: pusoyFloatTextGreen var(--pusoy-anim-duration) ease-in-out infinite;
 }
 
+.tv-pusoy-float-text.is-bangka-pusoy {
+  font-size: clamp(1rem, 1.35vw, 1.4rem);
+  line-height: 1.15;
+  text-align: center;
+  padding: 0 8px;
+}
+
+.tv-plain-win-text {
+  display: inline-block;
+  font-size: clamp(0.95rem, 1.3vw, 1.25rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #bbf7d0;
+  text-align: center;
+  padding: 0 8px;
+  animation: none;
+}
+
 .tv-pusoy-float-text.is-tabla {
   position: relative;
   line-height: 1;
