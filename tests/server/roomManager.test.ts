@@ -48,7 +48,7 @@ describe('RoomManager', () => {
 
   it('updates house rules via presets and partial overrides', () => {
     const rm = new RoomManager({ roomCode: 'RULE', botDelayMs: 0 });
-    expect(rm.getTvView().rules.preset).toBe('full_filipino');
+    expect(rm.getTvView().rules.preset).toBe('classic_bangkaan');
 
     const res = rm.setRules({
       preset: 'base_rules',
@@ -58,7 +58,6 @@ describe('RoomManager', () => {
     const rules = rm.getTvView().rules;
     expect(rules.preset).toBe('base_rules');
     expect(rules.allowSurrender).toBe(false);
-    expect(rules.naturalsEnabled).toBe(false);
     expect(rules.timerSeconds).toBe(45);
   });
 
@@ -151,7 +150,7 @@ describe('RoomManager', () => {
     // All 4 locked -> should be in SHOWDOWN
     let tv = rm.getTvView();
     expect(tv.phase).toBe('SHOWDOWN');
-    expect(tv.showdownStage).not.toBeNull();
+    expect(tv.showdownStage).toBe('TOP');
 
     // Step through showdown stages until ROUND_SUMMARY
     let guard = 0;

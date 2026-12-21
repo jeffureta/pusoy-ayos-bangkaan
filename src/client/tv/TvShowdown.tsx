@@ -17,11 +17,10 @@ export interface TvShowdownProps {
   onResetTable: () => void;
 }
 
-const STAGES: ShowdownStage[] = ['NATURALS', 'TOP', 'MIDDLE', 'BOTTOM', 'SUMMARY'];
+const STAGES: ShowdownStage[] = ['TOP', 'MIDDLE', 'BOTTOM', 'SUMMARY'];
 
 function isRowRevealed(stage: ShowdownStage | null, row: 'top' | 'middle' | 'bottom'): boolean {
   if (!stage) return true;
-  if (stage === 'NATURALS') return false;
   if (stage === 'TOP') return row === 'top';
   if (stage === 'MIDDLE') return row === 'top' || row === 'middle';
   return true; // BOTTOM or SUMMARY
@@ -44,7 +43,7 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
   onOpenRules,
   onResetTable,
 }) => {
-  const stage = state.showdownStage ?? (state.phase === 'ROUND_SUMMARY' ? 'SUMMARY' : 'NATURALS');
+  const stage = state.showdownStage ?? (state.phase === 'ROUND_SUMMARY' ? 'SUMMARY' : 'TOP');
   const stageIdx = STAGES.indexOf(stage);
   const isSummary = state.phase === 'ROUND_SUMMARY' || stage === 'SUMMARY';
 
@@ -106,11 +105,6 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
               {/* Callout Badges */}
               <div className="tv-callout-badges">
                 {seat.isFoul && <span className="tv-callout tv-callout-sunog">SUNOG!</span>}
-                {seat.natural?.isNatural && (
-                  <span className="tv-callout tv-callout-especial">
-                    ESPECIAL! {seat.natural.label ?? ''}
-                  </span>
-                )}
                 {seat.roundStatus === 'SURRENDERED' && (
                   <span className="tv-callout tv-callout-suko">SUKÔ</span>
                 )}

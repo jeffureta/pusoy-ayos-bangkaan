@@ -11,14 +11,9 @@ export interface HouseRulesModalProps {
 
 const PRESETS: { id: HouseRulesPreset; label: string; desc: string }[] = [
   {
-    id: 'full_filipino',
-    label: 'Full Filipino Bangkaan',
-    desc: 'Naturals, Luck, Sukô, Scoop +3, 90s timer',
-  },
-  {
     id: 'classic_bangkaan',
     label: 'Classic Bangkaan',
-    desc: 'Luck, Sukô, Scoop +3, 90s timer (no Naturals)',
+    desc: 'Luck, Sukô, Scoop +3, 90s timer',
   },
   {
     id: 'base_rules',
@@ -66,15 +61,6 @@ export const HouseRulesModal: React.FC<HouseRulesModalProps> = ({
         </div>
 
         <div className="tv-rules-grid">
-          <label className="tv-rule-item">
-            <span>Naturals (Especial)</span>
-            <input
-              type="checkbox"
-              checked={rules.naturalsEnabled}
-              onChange={(e) => onUpdateRules({ naturalsEnabled: e.target.checked })}
-            />
-          </label>
-
           <label className="tv-rule-item">
             <span>Luck (Bonus)</span>
             <input

@@ -60,7 +60,6 @@ export interface ClientToServerEvents {
     ack?: (res: AckResult) => void
   ) => void;
   'phone:surrender': (ack?: (res: AckResult) => void) => void;
-  'phone:declare_natural': (ack?: (res: AckResult) => void) => void;
   'phone:leave': (ack?: (res: AckResult) => void) => void;
 }
 

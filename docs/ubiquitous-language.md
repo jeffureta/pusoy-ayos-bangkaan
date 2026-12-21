@@ -16,9 +16,7 @@ This document defines the canonical domain vocabulary used across the game engin
 ## Outcomes & Special Rules
 - **Sunog** / **Baliktad** (Foul / Mis-set): An invalid **Ayos** where `Top > Middle` or `Middle > Bottom`. A fouled hand automatically loses all 3 rows (and forfeits Luck bonuses) against a non-fouled opponent.
 - **Sapaw** (Scoop): Winning all 3 rows (`Top`, `Middle`, and `Bottom`) against an opponent. Awards a Scoop bonus (typically +3 or 2x depending on house rules).
-- **Especial** (Luck & 13-Card Naturals):
-  - **Luck (Bonus)**: Bonus points awarded for premium hands in specific rows (Full House/Four of a Kind/Straight Flush/Royal Flush in Middle or Bottom). Three of a Kind on Top awards no Luck bonus.
-  - **13-Card Naturals**: Instant-win special hands across all 13 cards (`DRAGON`, `THREE_STRAIGHTS`, `THREE_FLUSHES`, `SIX_PAIRS`) that bypass normal row-by-row comparison.
+- **Luck (Bonus)**: Bonus points awarded for premium hands in specific rows (Full House/Four of a Kind/Straight Flush/Royal Flush in Middle or Bottom). Three of a Kind on Top awards no Luck bonus.
 - **Sukô** (Surrender): A Mananaya option (when enabled by house rules) to fold their 13-card hand before showdown, forfeiting half their **Taya** (`0.5x`) instead of risking a full loss or **Sapaw**.
 - **Tabla** (Tie / Push): An exact tie on a row between two players, resulting in 0 net points for that row.
 - **Pasa** (Pass Bangka): Passing the **Bangka** role to the next seat clockwise (either voluntarily or on rotation).
