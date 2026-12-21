@@ -60,6 +60,27 @@ export function isSeatPusoyWinner(seat: PublicSeatView, state: TvViewState): boo
   return getSeatPusoyStatus(seat, state) === 'win';
 }
 
+export function isSeatLuckWinner(seat: PublicSeatView, state: TvViewState): boolean {
+  if (getSeatPusoyStatus(seat, state) !== 'win' || !state.roundResult) return false;
+  const isBangka = seat.isBangka || seat.seatIndex === state.bangkaSeat;
+  if (isBangka) {
+    return state.roundResult.matchups.some(
+      (m) => m.pusoyWinner === 'BANGKA' && m.pusoyReason === 'LUCK'
+    );
+  }
+  const matchup = state.roundResult.matchups.find((m) => m.mananayaSeat === seat.seatIndex);
+  return matchup?.pusoyWinner === 'MANANAYA' && matchup.pusoyReason === 'LUCK';
+}
+
+export function isSeatLuckRow(
+  seat: PublicSeatView,
+  row: 'top' | 'middle' | 'bottom',
+  state: TvViewState
+): boolean {
+  if (!isSeatLuckWinner(seat, state)) return false;
+  return (seat.luck?.[row] ?? 0) > 0;
+}
+
 export function isSeatTabla(seat: PublicSeatView, state: TvViewState): boolean {
   const isOpen = state.phase === 'ROUND_SUMMARY' || state.showdownStage === 'OPEN';
   if (!isOpen || !state.roundResult) return false;
@@ -144,6 +165,7 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
         {state.seats.map((seat) => {
           const isBangka = seat.isBangka || seat.seatIndex === state.bangkaSeat;
           const pusoyStatus = getSeatPusoyStatus(seat, state);
+          const isLuckWin = isSeatLuckWinner(seat, state);
           const isTabla = isSeatTabla(seat, state);
           const delta = seat.roundDelta ?? state.roundResult?.seatDeltas[seat.seatIndex] ?? 0;
 
@@ -180,14 +202,20 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
               {pusoyStatus !== null ? (
                 <div
                   className="tv-pusoy-float-container"
-                  aria-label={pusoyStatus === 'win' ? 'Won X2' : 'Lost via Pusoy'}
+                  aria-label={
+                    pusoyStatus === 'win'
+                      ? isLuckWin
+                        ? 'Won via Luck'
+                        : 'Won X2'
+                      : 'Lost via Pusoy'
+                  }
                 >
                   <span
                     className={`tv-pusoy-float-text ${
                       pusoyStatus === 'win' ? 'is-win' : 'is-loss'
                     }`}
                   >
-                    {pusoyStatus === 'win' ? 'X2' : 'Pusoy'}
+                    {pusoyStatus === 'win' ? (isLuckWin ? 'Luck' : 'X2') : 'Pusoy'}
                   </span>
                 </div>
               ) : isTabla ? (
@@ -200,38 +228,33 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
 
               {/* 3 Rows: Top, Middle, Bottom */}
               <div className="tv-showdown-rows">
-                <div className={getRowClass(seat, 'top')}>
-                  <span className="tv-row-label">Top (Taas)</span>
-                  <div className="tv-showdown-cards">
-                    {renderRowCards(seat.openedAyos?.top, 3, cardsOpened)}
-                  </div>
-                  {(() => {
-                    const label = getRowHandLabel(seat, 'top', cardsOpened);
-                    return label ? <span className="tv-row-hand-label">{label}</span> : null;
-                  })()}
-                </div>
-
-                <div className={getRowClass(seat, 'middle')}>
-                  <span className="tv-row-label">Middle (Gitna)</span>
-                  <div className="tv-showdown-cards">
-                    {renderRowCards(seat.openedAyos?.middle, 5, cardsOpened)}
-                  </div>
-                  {(() => {
-                    const label = getRowHandLabel(seat, 'middle', cardsOpened);
-                    return label ? <span className="tv-row-hand-label">{label}</span> : null;
-                  })()}
-                </div>
-
-                <div className={getRowClass(seat, 'bottom')}>
-                  <span className="tv-row-label">Bottom (Baba)</span>
-                  <div className="tv-showdown-cards">
-                    {renderRowCards(seat.openedAyos?.bottom, 5, cardsOpened)}
-                  </div>
-                  {(() => {
-                    const label = getRowHandLabel(seat, 'bottom', cardsOpened);
-                    return label ? <span className="tv-row-hand-label">{label}</span> : null;
-                  })()}
-                </div>
+                {(['top', 'middle', 'bottom'] as const).map((row) => {
+                  const rowTitle =
+                    row === 'top' ? 'Top (Taas)' : row === 'middle' ? 'Middle (Gitna)' : 'Bottom (Baba)';
+                  const cardCount = row === 'top' ? 3 : 5;
+                  const isLuckRow = isSeatLuckRow(seat, row, state);
+                  const label = getRowHandLabel(seat, row, cardsOpened);
+                  return (
+                    <div
+                      key={row}
+                      className={`${getRowClass(seat, row)}${isLuckRow ? ' row-luck-neon' : ''}`}
+                    >
+                      {isLuckRow && (
+                        <>
+                          <span className="luck-snake-edge edge-top" aria-hidden="true" />
+                          <span className="luck-snake-edge edge-right" aria-hidden="true" />
+                          <span className="luck-snake-edge edge-bottom" aria-hidden="true" />
+                          <span className="luck-snake-edge edge-left" aria-hidden="true" />
+                        </>
+                      )}
+                      <span className="tv-row-label">{rowTitle}</span>
+                      <div className="tv-showdown-cards">
+                        {renderRowCards(seat.openedAyos?.[row], cardCount, cardsOpened)}
+                      </div>
+                      {label ? <span className="tv-row-hand-label">{label}</span> : null}
+                    </div>
+                  );
+                })}
               </div>
 
               {/* Scoreboard & Delta */}

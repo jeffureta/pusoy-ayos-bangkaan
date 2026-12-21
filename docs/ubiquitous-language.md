@@ -21,4 +21,4 @@ This document defines the canonical domain vocabulary used across the game engin
 - **Tabla** (Tie / Push): An exact tie on a row or an even head-to-head matchup (`+0` net points) between a player and the Bangka, displayed with a `"Tabla"` callout on the TV Showdown when the round ends with `+0` (and no Pusoy win/loss or surrender).
 - **Pasa** (Pass Bangka): Passing the **Bangka** role to the next seat clockwise (either voluntarily or on rotation).
 - **Open**: The TV host action after all players lock their arrangements that opens all 4 seats' hands simultaneously, displays scores/deltas, and unlocks **Deal Next Round**.
-- **X2**: The double-payout indicator shown when a player wins a matchup via Pusoy (Sweep, Foul, or Luck).
+- **X2**: The double-payout indicator shown when a player wins a matchup via Pusoy Sweep or Foul. When a player wins via **Luck**, the UI displays **Luck** (on TV Showdown, with a neon green snake-border highlight on the winning Luck row) / **LUCK** (on Phone Scorecard) instead of **X2**.
