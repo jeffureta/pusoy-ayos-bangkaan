@@ -60,6 +60,24 @@ export function isSeatPusoyWinner(seat: PublicSeatView, state: TvViewState): boo
   return getSeatPusoyStatus(seat, state) === 'win';
 }
 
+export function isSeatTabla(seat: PublicSeatView, state: TvViewState): boolean {
+  const isOpen = state.phase === 'ROUND_SUMMARY' || state.showdownStage === 'OPEN';
+  if (!isOpen || !state.roundResult) return false;
+  if (getSeatPusoyStatus(seat, state) !== null) return false;
+
+  const isBangka = seat.isBangka || seat.seatIndex === state.bangkaSeat;
+  if (isBangka) {
+    if (state.roundResult.matchups.length === 0) return false;
+    const delta = seat.roundDelta ?? state.roundResult.seatDeltas[seat.seatIndex] ?? 0;
+    return delta === 0;
+  }
+
+  if (seat.roundStatus === 'SURRENDERED') return false;
+  const matchup = state.roundResult.matchups.find((m) => m.mananayaSeat === seat.seatIndex);
+  if (!matchup || matchup.surrendered) return false;
+  return matchup.netMananayaPoints === 0;
+}
+
 export function getRowHandLabel(
   seat: PublicSeatView,
   row: 'top' | 'middle' | 'bottom',
@@ -126,6 +144,7 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
         {state.seats.map((seat) => {
           const isBangka = seat.isBangka || seat.seatIndex === state.bangkaSeat;
           const pusoyStatus = getSeatPusoyStatus(seat, state);
+          const isTabla = isSeatTabla(seat, state);
           const delta = seat.roundDelta ?? state.roundResult?.seatDeltas[seat.seatIndex] ?? 0;
 
           return (
@@ -158,7 +177,7 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
                 )}
               </div>
 
-              {pusoyStatus !== null && (
+              {pusoyStatus !== null ? (
                 <div
                   className="tv-pusoy-float-container"
                   aria-label={pusoyStatus === 'win' ? 'Won X2' : 'Lost via Pusoy'}
@@ -171,7 +190,13 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
                     {pusoyStatus === 'win' ? 'X2' : 'Pusoy'}
                   </span>
                 </div>
-              )}
+              ) : isTabla ? (
+                <div className="tv-pusoy-float-container" aria-label="Tabla (Tie)">
+                  <span className="tv-pusoy-float-text is-tabla" data-text="Tabla">
+                    Tabla
+                  </span>
+                </div>
+              ) : null}
 
               {/* 3 Rows: Top, Middle, Bottom */}
               <div className="tv-showdown-rows">
