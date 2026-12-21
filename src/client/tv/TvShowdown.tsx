@@ -78,7 +78,8 @@ export function isSeatLuckRow(
   state: TvViewState
 ): boolean {
   if (!isSeatLuckWinner(seat, state)) return false;
-  return (seat.luck?.[row] ?? 0) > 0;
+  if (row === 'top') return false;
+  return Boolean(seat.luck?.[row]);
 }
 
 export function isSeatTabla(seat: PublicSeatView, state: TvViewState): boolean {
@@ -133,6 +134,20 @@ export function getSeatPlainWinLabel(
 
   const delta = seat.roundDelta ?? state.roundResult.seatDeltas[seat.seatIndex] ?? 0;
   if (delta > 0) return `Panalo ng ${delta}`;
+  return null;
+}
+
+export function getSeatPlainLossLabel(
+  seat: PublicSeatView,
+  state: TvViewState
+): string | null {
+  const isOpen = state.phase === 'ROUND_SUMMARY' || state.showdownStage === 'OPEN';
+  if (!isOpen || !state.roundResult) return null;
+  if (getSeatPusoyStatus(seat, state) !== null) return null;
+  if (seat.roundStatus === 'SURRENDERED') return null;
+
+  const delta = seat.roundDelta ?? state.roundResult.seatDeltas[seat.seatIndex] ?? 0;
+  if (delta < 0) return `Talo ng ${Math.abs(delta)}`;
   return null;
 }
 
@@ -208,6 +223,7 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
               ? getBangkaPusoyWinLabel(state)
               : null;
           const plainWinLabel = getSeatPlainWinLabel(seat, state);
+          const plainLossLabel = getSeatPlainLossLabel(seat, state);
           const isTabla = isSeatTabla(seat, state);
           const delta = seat.roundDelta ?? state.roundResult?.seatDeltas[seat.seatIndex] ?? 0;
 
@@ -265,8 +281,30 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
                   </span>
                 </div>
               ) : plainWinLabel ? (
-                <div className="tv-pusoy-float-container" aria-label={plainWinLabel}>
-                  <span className="tv-plain-win-text">{plainWinLabel}</span>
+                <div
+                  key={`outcome-${state.roundNumber}-${seat.seatIndex}`}
+                  className="tv-pusoy-float-container tv-outcome-reveal"
+                  aria-label={plainWinLabel}
+                >
+                  <span className="tv-outcome-emoji" aria-hidden="true">
+                    👍🏼
+                  </span>
+                  <span className="tv-plain-win-text tv-outcome-text is-win">
+                    {plainWinLabel}
+                  </span>
+                </div>
+              ) : plainLossLabel ? (
+                <div
+                  key={`outcome-${state.roundNumber}-${seat.seatIndex}`}
+                  className="tv-pusoy-float-container tv-outcome-reveal"
+                  aria-label={plainLossLabel}
+                >
+                  <span className="tv-outcome-emoji" aria-hidden="true">
+                    👎🏼
+                  </span>
+                  <span className="tv-outcome-text is-loss">
+                    {plainLossLabel}
+                  </span>
                 </div>
               ) : isTabla ? (
                 <div className="tv-pusoy-float-container" aria-label="Tabla (Tie)">

@@ -854,6 +854,67 @@
   animation: none;
 }
 
+@keyframes outcomeEmojiFlash {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  15% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  85% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes outcomeTextReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tv-outcome-reveal {
+  position: absolute;
+}
+
+.tv-outcome-emoji {
+  position: absolute;
+  font-size: clamp(1.8rem, 2.8vw, 2.6rem);
+  line-height: 1;
+  opacity: 0;
+  animation: outcomeEmojiFlash 1s ease-out forwards;
+}
+
+.tv-outcome-text {
+  display: inline-block;
+  font-size: clamp(0.95rem, 1.3vw, 1.25rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: center;
+  padding: 0 8px;
+  opacity: 0;
+  animation: outcomeTextReveal 0.25s ease-out 1s forwards;
+}
+
+.tv-outcome-text.is-win {
+  color: #bbf7d0;
+}
+
+.tv-outcome-text.is-loss {
+  color: #f87171;
+}
+
 .tv-pusoy-float-text.is-tabla {
   position: relative;
   line-height: 1;
@@ -888,6 +949,15 @@
   .tv-pusoy-float-text.is-tabla,
   .tv-pusoy-float-text.is-tabla::after {
     animation: none;
+  }
+
+  .tv-outcome-emoji {
+    display: none;
+  }
+
+  .tv-outcome-text {
+    animation: none;
+    opacity: 1;
   }
 }
 

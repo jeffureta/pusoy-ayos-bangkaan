@@ -21,6 +21,7 @@ import {
   getRowHandLabel,
   getBangkaPusoyWinLabel,
   getSeatPlainWinLabel,
+  getSeatPlainLossLabel,
 } from '../../src/client/tv/TvShowdown.js';
 
 function makeSeat(
@@ -221,8 +222,8 @@ describe('TvShowdown Luck win label & neon green snake-border highlight', () => 
       makeMatchup(2, 'BANGKA', 'LUCK'),
       makeMatchup(3, 'BANGKA', 'LUCK'),
     ]);
-    state.seats[0].luck = { top: 0, middle: 0, bottom: 2, total: 2, details: ['Bottom: Straight Flush'] };
-    state.seats[1].luck = { top: 0, middle: 0, bottom: 1, total: 1, details: ['Bottom: Four of a Kind'] };
+    state.seats[0].luck = { hasLuck: true, middle: false, bottom: true, details: ['Bottom: Straight Flush'] };
+    state.seats[1].luck = { hasLuck: true, middle: false, bottom: true, details: ['Bottom: Four of a Kind'] };
 
     expect(isSeatLuckWinner(state.seats[0], state)).toBe(true);
     expect(isSeatLuckWinner(state.seats[1], state)).toBe(false);
@@ -257,7 +258,7 @@ describe('TvShowdown Luck win label & neon green snake-border highlight', () => 
       makeMatchup(2, null),
       makeMatchup(3, null),
     ]);
-    state.seats[1].luck = { top: 0, middle: 2, bottom: 2, total: 4, details: ['Middle: 4K', 'Bottom: SF'] };
+    state.seats[1].luck = { hasLuck: true, middle: true, bottom: true, details: ['Middle: 4K', 'Bottom: SF'] };
     state.roundResult!.seatDeltas = { 0: -40, 1: 40, 2: 0, 3: 0 };
 
     expect(isSeatLuckWinner(state.seats[1], state)).toBe(true);
@@ -438,6 +439,85 @@ describe('TvShowdown Bangka Pusoy victim labels and plain Panalo ng [amount]', (
     expect(css).toContain('.tv-plain-win-text');
     expect(css).toContain('animation: none;');
     expect(css).toContain('.tv-pusoy-float-text.is-bangka-pusoy');
+  });
+});
+
+describe('TvShowdown normal win & loss emoji-to-text animations', () => {
+  const noop = () => {};
+
+  it('returns "Talo ng [amount]" for normal losses (Bangka and Mananaya), excluding SUKÔ, Pusoy, Tabla, and wins', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, null),
+      makeMatchup(2, null),
+      makeMatchup(3, null),
+    ]);
+    state.roundResult!.seatDeltas = { 0: -30, 1: 20, 2: 0, 3: -10 };
+    state.seats[0].roundDelta = -30;
+    state.seats[1].roundDelta = 20;
+    state.seats[2].roundDelta = 0;
+    state.seats[3].roundDelta = -10;
+
+    // Bangka normal loss
+    expect(getSeatPlainLossLabel(state.seats[0], state)).toBe('Talo ng 30');
+    // Normal win
+    expect(getSeatPlainLossLabel(state.seats[1], state)).toBeNull();
+    // Tabla
+    expect(getSeatPlainLossLabel(state.seats[2], state)).toBeNull();
+    // Mananaya normal loss
+    expect(getSeatPlainLossLabel(state.seats[3], state)).toBe('Talo ng 10');
+
+    // SUKÔ excluded
+    state.seats[3].roundStatus = 'SURRENDERED';
+    expect(getSeatPlainLossLabel(state.seats[3], state)).toBeNull();
+
+    // Pusoy loss excluded
+    const pusoyState = makeTvState('OPEN', [
+      makeMatchup(1, 'BANGKA', 'SWEEP'),
+      makeMatchup(2, null),
+      makeMatchup(3, null),
+    ]);
+    pusoyState.roundResult!.seatDeltas = { 0: 40, 1: -40, 2: 0, 3: 0 };
+    expect(getSeatPlainLossLabel(pusoyState.seats[1], pusoyState)).toBeNull();
+  });
+
+  it('renders 👍🏼 flash before "Panalo ng [amount]" and 👎🏼 flash before red "Talo ng [amount]"', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, null),
+      makeMatchup(2, null),
+      makeMatchup(3, null),
+    ]);
+    state.roundResult!.seatDeltas = { 0: 20, 1: 10, 2: -20, 3: -10 };
+    state.seats[3].roundStatus = 'SURRENDERED';
+
+    const html = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+
+    expect(html).toContain('tv-outcome-reveal');
+    expect(html).toContain('👍🏼');
+    expect(html).toContain('>Panalo ng 20<');
+    expect(html).toContain('>Panalo ng 10<');
+    expect(html).toContain('👎🏼');
+    expect(html).toContain('>Talo ng 20<');
+    expect(html).toContain('tv-outcome-text is-loss');
+    // SUKÔ player should not get Talo ng 10
+    expect(html).not.toContain('>Talo ng 10<');
+  });
+
+  it('defines outcomeEmojiFlash, outcomeTextReveal, and .tv-outcome-text.is-loss with reduced motion support in CSS', () => {
+    const css = readFileSync(resolve('src/client/styles/tv.css'), 'utf-8');
+    expect(css).toContain('@keyframes outcomeEmojiFlash');
+    expect(css).toContain('@keyframes outcomeTextReveal');
+    expect(css).toContain('.tv-outcome-text.is-loss');
+    expect(css).toContain('.tv-outcome-text.is-win');
+    expect(css).toContain('.tv-outcome-emoji');
   });
 });
 
@@ -602,8 +682,8 @@ describe('TvShowdown Luck win label & neon green snake-border highlight', () => 
       makeMatchup(2, 'BANGKA', 'LUCK'),
       makeMatchup(3, 'BANGKA', 'LUCK'),
     ]);
-    state.seats[0].luck = { top: 0, middle: 0, bottom: 2, total: 2, details: ['Bottom: Straight Flush'] };
-    state.seats[1].luck = { top: 0, middle: 0, bottom: 1, total: 1, details: ['Bottom: Four of a Kind'] };
+    state.seats[0].luck = { hasLuck: true, middle: false, bottom: true, details: ['Bottom: Straight Flush'] };
+    state.seats[1].luck = { hasLuck: true, middle: false, bottom: true, details: ['Bottom: Four of a Kind'] };
 
     expect(isSeatLuckWinner(state.seats[0], state)).toBe(true);
     expect(isSeatLuckWinner(state.seats[1], state)).toBe(false);
@@ -638,7 +718,7 @@ describe('TvShowdown Luck win label & neon green snake-border highlight', () => 
       makeMatchup(2, null),
       makeMatchup(3, null),
     ]);
-    state.seats[1].luck = { top: 0, middle: 2, bottom: 2, total: 4, details: ['Middle: 4K', 'Bottom: SF'] };
+    state.seats[1].luck = { hasLuck: true, middle: true, bottom: true, details: ['Middle: 4K', 'Bottom: SF'] };
     state.roundResult!.seatDeltas = { 0: -40, 1: 40, 2: 0, 3: 0 };
 
     expect(isSeatLuckWinner(state.seats[1], state)).toBe(true);
@@ -819,5 +899,84 @@ describe('TvShowdown Bangka Pusoy victim labels and plain Panalo ng [amount]', (
     expect(css).toContain('.tv-plain-win-text');
     expect(css).toContain('animation: none;');
     expect(css).toContain('.tv-pusoy-float-text.is-bangka-pusoy');
+  });
+});
+
+describe('TvShowdown normal win & loss emoji-to-text animations', () => {
+  const noop = () => {};
+
+  it('returns "Talo ng [amount]" for normal losses (Bangka and Mananaya), excluding SUKÔ, Pusoy, Tabla, and wins', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, null),
+      makeMatchup(2, null),
+      makeMatchup(3, null),
+    ]);
+    state.roundResult!.seatDeltas = { 0: -30, 1: 20, 2: 0, 3: -10 };
+    state.seats[0].roundDelta = -30;
+    state.seats[1].roundDelta = 20;
+    state.seats[2].roundDelta = 0;
+    state.seats[3].roundDelta = -10;
+
+    // Bangka normal loss
+    expect(getSeatPlainLossLabel(state.seats[0], state)).toBe('Talo ng 30');
+    // Normal win
+    expect(getSeatPlainLossLabel(state.seats[1], state)).toBeNull();
+    // Tabla
+    expect(getSeatPlainLossLabel(state.seats[2], state)).toBeNull();
+    // Mananaya normal loss
+    expect(getSeatPlainLossLabel(state.seats[3], state)).toBe('Talo ng 10');
+
+    // SUKÔ excluded
+    state.seats[3].roundStatus = 'SURRENDERED';
+    expect(getSeatPlainLossLabel(state.seats[3], state)).toBeNull();
+
+    // Pusoy loss excluded
+    const pusoyState = makeTvState('OPEN', [
+      makeMatchup(1, 'BANGKA', 'SWEEP'),
+      makeMatchup(2, null),
+      makeMatchup(3, null),
+    ]);
+    pusoyState.roundResult!.seatDeltas = { 0: 40, 1: -40, 2: 0, 3: 0 };
+    expect(getSeatPlainLossLabel(pusoyState.seats[1], pusoyState)).toBeNull();
+  });
+
+  it('renders 👍🏼 flash before "Panalo ng [amount]" and 👎🏼 flash before red "Talo ng [amount]"', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, null),
+      makeMatchup(2, null),
+      makeMatchup(3, null),
+    ]);
+    state.roundResult!.seatDeltas = { 0: 20, 1: 10, 2: -20, 3: -10 };
+    state.seats[3].roundStatus = 'SURRENDERED';
+
+    const html = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+
+    expect(html).toContain('tv-outcome-reveal');
+    expect(html).toContain('👍🏼');
+    expect(html).toContain('>Panalo ng 20<');
+    expect(html).toContain('>Panalo ng 10<');
+    expect(html).toContain('👎🏼');
+    expect(html).toContain('>Talo ng 20<');
+    expect(html).toContain('tv-outcome-text is-loss');
+    // SUKÔ player should not get Talo ng 10
+    expect(html).not.toContain('>Talo ng 10<');
+  });
+
+  it('defines outcomeEmojiFlash, outcomeTextReveal, and .tv-outcome-text.is-loss with reduced motion support in CSS', () => {
+    const css = readFileSync(resolve('src/client/styles/tv.css'), 'utf-8');
+    expect(css).toContain('@keyframes outcomeEmojiFlash');
+    expect(css).toContain('@keyframes outcomeTextReveal');
+    expect(css).toContain('.tv-outcome-text.is-loss');
+    expect(css).toContain('.tv-outcome-text.is-win');
+    expect(css).toContain('.tv-outcome-emoji');
   });
 });
