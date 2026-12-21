@@ -31,6 +31,20 @@ export function isRowRevealed(
   return true; // BOTTOM or SUMMARY
 }
 
+export function isSeatPusoyLoser(seat: PublicSeatView, state: TvViewState): boolean {
+  const stage = state.showdownStage ?? (state.phase === 'ROUND_SUMMARY' ? 'SUMMARY' : 'TOP');
+  const isSummary = state.phase === 'ROUND_SUMMARY' || stage === 'SUMMARY';
+  if (!isSummary || !state.roundResult) return false;
+
+  const isBangka = seat.isBangka || seat.seatIndex === state.bangkaSeat;
+  if (isBangka) {
+    return state.roundResult.matchups.some((m) => m.pusoyWinner === 'MANANAYA');
+  }
+
+  const matchup = state.roundResult.matchups.find((m) => m.mananayaSeat === seat.seatIndex);
+  return matchup?.pusoyWinner === 'BANGKA';
+}
+
 const renderRowCards = (cards: Card[] | undefined, count: number, revealed: boolean) => {
   if (!revealed || !cards) {
     return Array.from({ length: count }).map((_, idx) => (
@@ -89,12 +103,15 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
         {state.seats.map((seat) => {
           const isBangka = seat.isBangka || seat.seatIndex === state.bangkaSeat;
           const matchup = !isBangka ? getMatchupForSeat(seat) : undefined;
+          const isPusoyLoser = isSeatPusoyLoser(seat, state);
           const delta = seat.roundDelta ?? state.roundResult?.seatDeltas[seat.seatIndex] ?? 0;
 
           return (
             <div
               key={seat.seatIndex}
-              className={`tv-showdown-seat ${isBangka ? 'is-bangka' : ''}`}
+              className={`tv-showdown-seat ${isBangka ? 'is-bangka' : ''} ${
+                isPusoyLoser ? 'is-pusoy-loser' : ''
+              }`.trim()}
             >
               <div className="tv-player-header">
                 <div className="tv-seat-identity">
@@ -119,6 +136,12 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
                   </span>
                 )}
               </div>
+
+              {isPusoyLoser && (
+                <div className="tv-pusoy-float-container" aria-label="Lost via Pusoy">
+                  <span className="tv-pusoy-float-text">Pusoy</span>
+                </div>
+              )}
 
               {/* 3 Rows: Top, Middle, Bottom */}
               <div className="tv-showdown-rows">
