@@ -47,3 +47,31 @@ A local Wi-Fi **Pusoy Ayos Bangkaan** (Filipino 4-player 1-vs-3 Chinese Poker) p
   npm run typecheck && npm run build
   ```
 - **Ubiquitous Language & Domain Model**: See [`docs/ubiquitous-language.md`](docs/ubiquitous-language.md) for the exact domain terminology, hand-ranking rules, and Bangkaan scoring invariants.
+
+---
+
+## Installation
+
+```bash
+git clone https://github.com/jeffureta/pusoy-ayos-bangkaan.git
+cd pusoy-ayos-bangkaan
+npm install
+```
+
+## Usage
+
+```bash
+npm run build
+npm start
+```
+
+Open `http://localhost:3000/tv` on your Mac to share the table view to Apple TV, and have players scan the QR code on their phones over the same Wi-Fi network (`/play`).
+
+---
+
+<!-- kat:coffee:start -->
+### ☕ Buy Me a Coffee
+
+- [Stripe](https://buy.stripe.com/fZu5kD4IrgmI6ss2Jt0Ba00)
+- [PayPal](https://paypal.me/jeffureta)
+<!-- kat:coffee:end -->
