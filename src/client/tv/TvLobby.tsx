@@ -141,7 +141,7 @@ export const TvLobby: React.FC<TvLobbyProps> = ({
             Naturals: {state.rules.naturalsEnabled ? 'On' : 'Off'}
           </span>
           <span className="tv-rules-pill">
-            Royalties: {state.rules.royaltiesEnabled ? 'On' : 'Off'}
+            Luck: {state.rules.luckEnabled ? 'On' : 'Off'}
           </span>
           <span className="tv-rules-pill">
             Sukô: {state.rules.allowSurrender ? 'On' : 'Off'}

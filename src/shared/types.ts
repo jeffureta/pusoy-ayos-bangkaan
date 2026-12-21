@@ -33,15 +33,15 @@ export interface EvaluatedHand {
 }
 
 export interface Ayos {
-  front: Card[]; // 3 cards (Ulo)
+  top: Card[]; // 3 cards (Taas)
   middle: Card[]; // 5 cards (Gitna)
-  back: Card[]; // 5 cards (Paa)
+  bottom: Card[]; // 5 cards (Baba)
 }
 
-export interface RoyaltyBreakdown {
-  front: number;
+export interface LuckBreakdown {
+  top: number;
   middle: number;
-  back: number;
+  bottom: number;
   total: number;
   details: string[];
 }
@@ -50,9 +50,9 @@ export interface AyosValidation {
   valid: boolean;
   isFoul: boolean;
   reason?: string;
-  frontEval: EvaluatedHand;
+  topEval: EvaluatedHand;
   middleEval: EvaluatedHand;
-  backEval: EvaluatedHand;
+  bottomEval: EvaluatedHand;
 }
 
 export type NaturalType =
@@ -77,7 +77,7 @@ export interface HouseRules {
   preset: HouseRulesPreset;
   allowSurrender: boolean;
   naturalsEnabled: boolean;
-  royaltiesEnabled: boolean;
+  luckEnabled: boolean;
   scoopBonusPoints: number;
   scoopMultiplier: number;
   timerSeconds: number; // 0 = no timer
@@ -92,9 +92,9 @@ export type GamePhase =
 
 export type ShowdownStage =
   | 'NATURALS'
-  | 'FRONT'
+  | 'TOP'
   | 'MIDDLE'
-  | 'BACK'
+  | 'BOTTOM'
   | 'SUMMARY';
 
 export type PlayerRoundStatus =
@@ -105,7 +105,7 @@ export type PlayerRoundStatus =
   | 'NATURAL_DECLARED';
 
 export interface RowComparison {
-  row: 'front' | 'middle' | 'back';
+  row: 'top' | 'middle' | 'bottom';
   bangkaEval: EvaluatedHand;
   mananayaEval: EvaluatedHand;
   winner: 'BANGKA' | 'MANANAYA' | 'TIE';
@@ -123,7 +123,7 @@ export interface MatchupResult {
   bangkaNatural: NaturalDetection | null;
   rows: RowComparison[];
   scoopWinner: 'BANGKA' | 'MANANAYA' | null;
-  royaltyDiff: number; // positive = Mananaya net gain, negative = Bangka net gain
+  luckDiff: number; // positive = Mananaya net gain, negative = Bangka net gain
   netMananayaPoints: number; // after taya multiplier
   netBangkaPoints: number;
 }
@@ -149,7 +149,7 @@ export interface PublicSeatView {
   revealedAyos?: Ayos;
   isFoul?: boolean;
   natural?: NaturalDetection | null;
-  royalties?: RoyaltyBreakdown | null;
+  luck?: LuckBreakdown | null;
   roundDelta?: number;
 }
 

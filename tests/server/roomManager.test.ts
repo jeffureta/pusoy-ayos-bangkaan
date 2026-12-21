@@ -4,9 +4,9 @@ import type { Ayos, Card, SeatIndex } from '../../src/shared/types.js';
 
 function makeValidAyos(hand: Card[]): Ayos {
   return {
-    front: hand.slice(0, 3),
+    top: hand.slice(0, 3),
     middle: hand.slice(3, 8),
-    back: hand.slice(8, 13),
+    bottom: hand.slice(8, 13),
   };
 }
 
@@ -102,16 +102,16 @@ describe('RoomManager', () => {
 
     // Duplicate card
     const badAyos: Ayos = {
-      front: [hand[0], hand[0], hand[2]],
+      top: [hand[0], hand[0], hand[2]],
       middle: hand.slice(3, 8),
-      back: hand.slice(8, 13),
+      bottom: hand.slice(8, 13),
     };
     const badRes = rm.lockAyos(0, badAyos);
     expect(badRes.ok).toBe(false);
 
     // Foreign card
     const foreignAyos = makeValidAyos(hand);
-    foreignAyos.front[0] = { id: 'FAKE_CARD', rank: 14, suit: 'S' };
+    foreignAyos.top[0] = { id: 'FAKE_CARD', rank: 14, suit: 'S' };
     expect(rm.lockAyos(0, foreignAyos).ok).toBe(false);
 
     // Valid permutation

@@ -13,12 +13,12 @@ const PRESETS: { id: HouseRulesPreset; label: string; desc: string }[] = [
   {
     id: 'full_filipino',
     label: 'Full Filipino Bangkaan',
-    desc: 'Naturals, Royalties, Sukô, Scoop +3, 90s timer',
+    desc: 'Naturals, Luck, Sukô, Scoop +3, 90s timer',
   },
   {
     id: 'classic_bangkaan',
     label: 'Classic Bangkaan',
-    desc: 'Royalties, Sukô, Scoop +3, 90s timer (no Naturals)',
+    desc: 'Luck, Sukô, Scoop +3, 90s timer (no Naturals)',
   },
   {
     id: 'base_rules',
@@ -76,11 +76,11 @@ export const HouseRulesModal: React.FC<HouseRulesModalProps> = ({
           </label>
 
           <label className="tv-rule-item">
-            <span>Royalties (Bonus)</span>
+            <span>Luck (Bonus)</span>
             <input
               type="checkbox"
-              checked={rules.royaltiesEnabled}
-              onChange={(e) => onUpdateRules({ royaltiesEnabled: e.target.checked })}
+              checked={rules.luckEnabled}
+              onChange={(e) => onUpdateRules({ luckEnabled: e.target.checked })}
             />
           </label>
 
