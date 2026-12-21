@@ -289,14 +289,6 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
                       key={row}
                       className={`${getRowClass(seat, row)}${isLuckRow ? ' row-luck-neon' : ''}`}
                     >
-                      {isLuckRow && (
-                        <>
-                          <span className="luck-snake-edge edge-top" aria-hidden="true" />
-                          <span className="luck-snake-edge edge-right" aria-hidden="true" />
-                          <span className="luck-snake-edge edge-bottom" aria-hidden="true" />
-                          <span className="luck-snake-edge edge-left" aria-hidden="true" />
-                        </>
-                      )}
                       <span className="tv-row-label">{rowTitle}</span>
                       <div className="tv-showdown-cards">
                         {renderRowCards(seat.openedAyos?.[row], cardCount, cardsOpened)}

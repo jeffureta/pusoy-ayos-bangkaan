@@ -248,8 +248,7 @@ describe('TvShowdown Luck win label & neon green snake-border highlight', () => 
     expect(html).not.toContain('>X2<');
     expect(html).toContain('>Pusoy<');
     expect(html).toContain('row-luck-neon');
-    const edgeMatches = html.match(/luck-snake-edge/g) ?? [];
-    expect(edgeMatches).toHaveLength(4);
+    expect(html).not.toContain('luck-snake-edge');
   });
 
   it('renders "Luck" for a Mananaya winning via LUCK and highlights only their Luck row', () => {
@@ -314,12 +313,18 @@ describe('TvShowdown Luck win label & neon green snake-border highlight', () => 
     expect(isSeatLuckWinner(state.seats[0], state)).toBe(true);
   });
 
-  it('defines neon green snake-border CSS and prefers-reduced-motion override', () => {
+  it('defines curved conic-gradient neon green snake-border CSS and prefers-reduced-motion override', () => {
     const css = readFileSync(resolve('src/client/styles/tv.css'), 'utf-8');
-    expect(css).toContain('.tv-showdown-row.row-luck-neon');
-    expect(css).toContain('.luck-snake-edge');
+    expect(css).toContain('@property --luck-snake-angle');
+    expect(css).toContain('.tv-showdown-row.row-luck-neon::before');
+    expect(css).toContain('conic-gradient(');
+    expect(css).toContain('border-radius: inherit;');
+    expect(css).toContain('mask-composite: exclude;');
+    expect(css).toContain('@keyframes luckSnakeOrbit');
     expect(css).toContain('#39ff14');
     expect(css).toContain('prefers-reduced-motion');
+    expect(css).not.toContain('.luck-snake-edge');
+    expect(css).not.toContain('luckSnakeTop');
   });
 });
 
@@ -624,8 +629,7 @@ describe('TvShowdown Luck win label & neon green snake-border highlight', () => 
     expect(html).not.toContain('>X2<');
     expect(html).toContain('>Pusoy<');
     expect(html).toContain('row-luck-neon');
-    const edgeMatches = html.match(/luck-snake-edge/g) ?? [];
-    expect(edgeMatches).toHaveLength(4);
+    expect(html).not.toContain('luck-snake-edge');
   });
 
   it('renders "Luck" for a Mananaya winning via LUCK and highlights only their Luck row', () => {
@@ -690,12 +694,18 @@ describe('TvShowdown Luck win label & neon green snake-border highlight', () => 
     expect(isSeatLuckWinner(state.seats[0], state)).toBe(true);
   });
 
-  it('defines neon green snake-border CSS and prefers-reduced-motion override', () => {
+  it('defines curved conic-gradient neon green snake-border CSS and prefers-reduced-motion override', () => {
     const css = readFileSync(resolve('src/client/styles/tv.css'), 'utf-8');
-    expect(css).toContain('.tv-showdown-row.row-luck-neon');
-    expect(css).toContain('.luck-snake-edge');
+    expect(css).toContain('@property --luck-snake-angle');
+    expect(css).toContain('.tv-showdown-row.row-luck-neon::before');
+    expect(css).toContain('conic-gradient(');
+    expect(css).toContain('border-radius: inherit;');
+    expect(css).toContain('mask-composite: exclude;');
+    expect(css).toContain('@keyframes luckSnakeOrbit');
     expect(css).toContain('#39ff14');
     expect(css).toContain('prefers-reduced-motion');
+    expect(css).not.toContain('.luck-snake-edge');
+    expect(css).not.toContain('luckSnakeTop');
   });
 });
 
