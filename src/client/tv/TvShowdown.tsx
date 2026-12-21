@@ -17,14 +17,14 @@ export interface TvShowdownProps {
   onResetTable: () => void;
 }
 
-const STAGES: ShowdownStage[] = ['NATURALS', 'FRONT', 'MIDDLE', 'BACK', 'SUMMARY'];
+const STAGES: ShowdownStage[] = ['NATURALS', 'TOP', 'MIDDLE', 'BOTTOM', 'SUMMARY'];
 
-function isRowRevealed(stage: ShowdownStage | null, row: 'front' | 'middle' | 'back'): boolean {
+function isRowRevealed(stage: ShowdownStage | null, row: 'top' | 'middle' | 'bottom'): boolean {
   if (!stage) return true;
   if (stage === 'NATURALS') return false;
-  if (stage === 'FRONT') return row === 'front';
-  if (stage === 'MIDDLE') return row === 'front' || row === 'middle';
-  return true; // BACK or SUMMARY
+  if (stage === 'TOP') return row === 'top';
+  if (stage === 'MIDDLE') return row === 'top' || row === 'middle';
+  return true; // BOTTOM or SUMMARY
 }
 
 const renderRowCards = (cards: Card[] | undefined, count: number, revealed: boolean) => {
@@ -51,7 +51,7 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
   const getMatchupForSeat = (seat: PublicSeatView): MatchupResult | undefined =>
     state.roundResult?.matchups.find((m) => m.mananayaSeat === seat.seatIndex);
 
-  const getRowClass = (seat: PublicSeatView, row: 'front' | 'middle' | 'back'): string => {
+  const getRowClass = (seat: PublicSeatView, row: 'top' | 'middle' | 'bottom'): string => {
     if (seat.isBangka || !isRowRevealed(stage, row)) return 'tv-showdown-row';
     const matchup = getMatchupForSeat(seat);
     const comp = matchup?.rows.find((r) => r.row === row);
@@ -121,12 +121,12 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
                 )}
               </div>
 
-              {/* 3 Rows: Front, Middle, Back */}
+              {/* 3 Rows: Top, Middle, Bottom */}
               <div className="tv-showdown-rows">
-                <div className={getRowClass(seat, 'front')}>
-                  <span className="tv-row-label">Front (Ulo)</span>
+                <div className={getRowClass(seat, 'top')}>
+                  <span className="tv-row-label">Top (Taas)</span>
                   <div className="tv-showdown-cards">
-                    {renderRowCards(seat.revealedAyos?.front, 3, isRowRevealed(stage, 'front'))}
+                    {renderRowCards(seat.revealedAyos?.top, 3, isRowRevealed(stage, 'top'))}
                   </div>
                 </div>
 
@@ -137,10 +137,10 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
                   </div>
                 </div>
 
-                <div className={getRowClass(seat, 'back')}>
-                  <span className="tv-row-label">Back (Paa)</span>
+                <div className={getRowClass(seat, 'bottom')}>
+                  <span className="tv-row-label">Bottom (Baba)</span>
                   <div className="tv-showdown-cards">
-                    {renderRowCards(seat.revealedAyos?.back, 5, isRowRevealed(stage, 'back'))}
+                    {renderRowCards(seat.revealedAyos?.bottom, 5, isRowRevealed(stage, 'bottom'))}
                   </div>
                 </div>
               </div>

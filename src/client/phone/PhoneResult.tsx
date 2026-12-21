@@ -5,10 +5,10 @@ export interface PhoneResultProps {
   phoneState: PhoneViewState;
 }
 
-const ROW_NAMES: Record<'front' | 'middle' | 'back', string> = {
-  front: 'Ulo (Front)',
-  middle: 'Gitna (Middle)',
-  back: 'Paa (Back)',
+const ROW_NAMES: Record<'top' | 'middle' | 'bottom', string> = {
+  top: 'Top (Taas)',
+  middle: 'Middle (Gitna)',
+  bottom: 'Bottom (Baba)',
 };
 
 export const PhoneResult: React.FC<PhoneResultProps> = ({ phoneState }) => {
@@ -105,18 +105,18 @@ export const PhoneResult: React.FC<PhoneResultProps> = ({ phoneState }) => {
               );
             })}
 
-            {m.royaltyDiff !== 0 && (
+            {m.luckDiff !== 0 && (
               <div className="matchup-row">
-                <span>Royalties</span>
+                <span>Luck</span>
                 <span
                   className={
-                    (isBangka ? -m.royaltyDiff : m.royaltyDiff) >= 0
+                    (isBangka ? -m.luckDiff : m.luckDiff) >= 0
                       ? 'delta-pos'
                       : 'delta-neg'
                   }
                 >
                   {(() => {
-                    const rNet = isBangka ? -m.royaltyDiff : m.royaltyDiff;
+                    const rNet = isBangka ? -m.luckDiff : m.luckDiff;
                     return rNet >= 0 ? `+${rNet}` : rNet;
                   })()}
                 </span>

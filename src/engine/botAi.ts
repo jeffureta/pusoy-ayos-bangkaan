@@ -5,7 +5,7 @@ import {
   evaluate5CardHand,
 } from './handEvaluator.js';
 import { detectNatural } from './naturals.js';
-import { calculateHandRoyalties } from './royalties.js';
+import { calculateHandLuck } from './luck.js';
 
 function combinations<T>(arr: T[], k: number): T[][] {
   const result: T[][] = [];
@@ -42,66 +42,66 @@ export function chooseBotAction(
     return { action: 'DECLARE_NATURAL', taya: 1 };
   }
 
-  // Evaluate all C(13, 5) = 1287 possible Back hands and pick top 25 candidates.
-  const backCandidates = combinations(cards, 5)
-    .map((back) => ({ back, eval: evaluate5CardHand(back) }))
+  // Evaluate all C(13, 5) = 1287 possible Bottom hands and pick top 25 candidates.
+  const bottomCandidates = combinations(cards, 5)
+    .map((bottom) => ({ bottom, eval: evaluate5CardHand(bottom) }))
     .sort((a, b) => compareEvaluatedHands(b.eval, a.eval))
     .slice(0, 25);
 
   let bestAyos: Ayos | null = null;
   let bestScore = -Infinity;
-  let bestBackCategory = 0;
+  let bestBottomCategory = 0;
 
-  for (const { back, eval: backEval } of backCandidates) {
-    const backIds = new Set(back.map((c) => c.id));
-    const remaining = cards.filter((c) => !backIds.has(c.id));
+  for (const { bottom, eval: bottomEval } of bottomCandidates) {
+    const bottomIds = new Set(bottom.map((c) => c.id));
+    const remaining = cards.filter((c) => !bottomIds.has(c.id));
     const middleCandidates = combinations(remaining, 5);
 
     for (const middle of middleCandidates) {
       const middleIds = new Set(middle.map((c) => c.id));
-      const front = remaining.filter((c) => !middleIds.has(c.id));
+      const top = remaining.filter((c) => !middleIds.has(c.id));
 
       const middleEval = evaluate5CardHand(middle);
-      if (compareEvaluatedHands(backEval, middleEval) < 0) continue;
+      if (compareEvaluatedHands(bottomEval, middleEval) < 0) continue;
 
-      const frontEval = evaluate3CardHand(front);
-      if (compareEvaluatedHands(middleEval, frontEval) < 0) continue;
+      const topEval = evaluate3CardHand(top);
+      if (compareEvaluatedHands(middleEval, topEval) < 0) continue;
 
-      const royalties = calculateHandRoyalties(front, middle, back, rules);
+      const luck = calculateHandLuck(top, middle, bottom, rules);
       const score =
-        backEval.categoryRank * 100 +
+        bottomEval.categoryRank * 100 +
         middleEval.categoryRank * 80 +
-        frontEval.categoryRank * 60 +
-        royalties.total * 50 +
-        (backEval.tiebreakers[0] ?? 0) +
+        topEval.categoryRank * 60 +
+        luck.total * 50 +
+        (bottomEval.tiebreakers[0] ?? 0) +
         (middleEval.tiebreakers[0] ?? 0) +
-        (frontEval.tiebreakers[0] ?? 0);
+        (topEval.tiebreakers[0] ?? 0);
 
       if (score > bestScore) {
         bestScore = score;
-        bestAyos = { front, middle, back };
-        bestBackCategory = backEval.categoryRank;
+        bestAyos = { top, middle, bottom };
+        bestBottomCategory = bottomEval.categoryRank;
       }
     }
   }
 
   if (!bestAyos) {
-    // Fallback: sort descending by rank so Back >= Middle >= Front
+    // Fallback: sort descending by rank so Bottom >= Middle >= Top
     const sorted = [...cards].sort((a, b) => b.rank - a.rank);
     bestAyos = {
-      back: sorted.slice(0, 5),
+      bottom: sorted.slice(0, 5),
       middle: sorted.slice(5, 10),
-      front: sorted.slice(10, 13),
+      top: sorted.slice(10, 13),
     };
   }
 
-  if (!isBangka && rules.allowSurrender && bestBackCategory === 0) {
+  if (!isBangka && rules.allowSurrender && bestBottomCategory === 0) {
     return { action: 'SURRENDER', taya: 1 };
   }
 
   return {
     action: 'LOCK_AYOS',
     ayos: bestAyos,
-    taya: bestBackCategory >= 3 ? 2 : 1,
+    taya: bestBottomCategory >= 3 ? 2 : 1,
   };
 }

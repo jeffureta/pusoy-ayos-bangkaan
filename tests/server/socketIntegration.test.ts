@@ -106,9 +106,9 @@ describe('socketServer integration', () => {
         'phone:lock_ayos',
         {
           ayos: {
-            front: hand.slice(0, 3),
+            top: hand.slice(0, 3),
             middle: hand.slice(3, 8),
-            back: hand.slice(8, 13),
+            bottom: hand.slice(8, 13),
           },
         },
         (r) => res(r)
@@ -358,7 +358,7 @@ describe('socketServer integration', () => {
     const lockRes = await new Promise<{ ok: boolean; error?: string }>((resolve) =>
       phoneSocket.emit(
         'phone:lock_ayos',
-        { ayos: { front: hand.slice(0, 3), middle: hand.slice(3, 8), back: hand.slice(8, 13) } },
+        { ayos: { top: hand.slice(0, 3), middle: hand.slice(3, 8), bottom: hand.slice(8, 13) } },
         resolve
       )
     );

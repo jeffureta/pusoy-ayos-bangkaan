@@ -38,9 +38,9 @@ describe('botAi', () => {
 
           const origIds = new Set(hand.map((x) => x.id));
           const ayosIds = new Set([
-            ...ayos.front.map((x) => x.id),
+            ...ayos.top.map((x) => x.id),
             ...ayos.middle.map((x) => x.id),
-            ...ayos.back.map((x) => x.id),
+            ...ayos.bottom.map((x) => x.id),
           ]);
           expect(ayosIds.size).toBe(13);
           for (const id of origIds) {

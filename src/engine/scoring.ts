@@ -8,7 +8,7 @@ import type {
   SeatIndex,
 } from '../shared/types.js';
 import { compareEvaluatedHands, validateAyos } from './handEvaluator.js';
-import { calculateHandRoyalties } from './royalties.js';
+import { calculateHandLuck } from './luck.js';
 
 /** Scores a 1-vs-1 matchup between a Mananaya and the Bangka. */
 export function scoreMatchup(params: {
@@ -49,7 +49,7 @@ export function scoreMatchup(params: {
       bangkaNatural,
       rows: [],
       scoopWinner: null,
-      royaltyDiff: 0,
+      luckDiff: 0,
       netMananayaPoints,
       netBangkaPoints: -netMananayaPoints,
     };
@@ -74,7 +74,7 @@ export function scoreMatchup(params: {
       bangkaNatural: bNat,
       rows: [],
       scoopWinner: null,
-      royaltyDiff: 0,
+      luckDiff: 0,
       netMananayaPoints,
       netBangkaPoints: -netMananayaPoints,
     };
@@ -97,7 +97,7 @@ export function scoreMatchup(params: {
       bangkaNatural: null,
       rows: [],
       scoopWinner: null,
-      royaltyDiff: 0,
+      luckDiff: 0,
       netMananayaPoints: 0,
       netBangkaPoints: 0,
     };
@@ -117,7 +117,7 @@ export function scoreMatchup(params: {
       bangkaNatural: null,
       rows: [],
       scoopWinner: mananayaFoul ? 'BANGKA' : 'MANANAYA',
-      royaltyDiff: 0,
+      luckDiff: 0,
       netMananayaPoints,
       netBangkaPoints: -netMananayaPoints,
     };
@@ -125,13 +125,13 @@ export function scoreMatchup(params: {
 
   // Both valid: compare 3 rows
   const rowPairs: Array<{
-    row: 'front' | 'middle' | 'back';
-    mEval: typeof mVal.frontEval;
-    bEval: typeof bVal.frontEval;
+    row: 'top' | 'middle' | 'bottom';
+    mEval: typeof mVal.topEval;
+    bEval: typeof bVal.topEval;
   }> = [
-    { row: 'front', mEval: mVal!.frontEval, bEval: bVal!.frontEval },
+    { row: 'top', mEval: mVal!.topEval, bEval: bVal!.topEval },
     { row: 'middle', mEval: mVal!.middleEval, bEval: bVal!.middleEval },
-    { row: 'back', mEval: mVal!.backEval, bEval: bVal!.backEval },
+    { row: 'bottom', mEval: mVal!.bottomEval, bEval: bVal!.bottomEval },
   ];
 
   const rows: RowComparison[] = [];
@@ -163,21 +163,21 @@ export function scoreMatchup(params: {
     basePoints = (rowScore - rules.scoopBonusPoints) * rules.scoopMultiplier;
   }
 
-  const mRoyalties = calculateHandRoyalties(
-    mananayaAyos!.front,
+  const mLuck = calculateHandLuck(
+    mananayaAyos!.top,
     mananayaAyos!.middle,
-    mananayaAyos!.back,
+    mananayaAyos!.bottom,
     rules
   );
-  const bRoyalties = calculateHandRoyalties(
-    bangkaAyos!.front,
+  const bLuck = calculateHandLuck(
+    bangkaAyos!.top,
     bangkaAyos!.middle,
-    bangkaAyos!.back,
+    bangkaAyos!.bottom,
     rules
   );
-  const royaltyDiff = mRoyalties.total - bRoyalties.total;
+  const luckDiff = mLuck.total - bLuck.total;
 
-  const netMananayaPoints = (basePoints + royaltyDiff) * mult;
+  const netMananayaPoints = (basePoints + luckDiff) * mult;
 
   return {
     mananayaSeat,
@@ -190,7 +190,7 @@ export function scoreMatchup(params: {
     bangkaNatural: null,
     rows,
     scoopWinner,
-    royaltyDiff,
+    luckDiff,
     netMananayaPoints,
     netBangkaPoints: -netMananayaPoints,
   };

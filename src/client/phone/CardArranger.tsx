@@ -8,12 +8,12 @@ import type { Card, PhoneViewState, Suit } from '../../shared/types.js';
 import { PlayingCard } from '../components/PlayingCard.js';
 import type { GameSocket, useGameSocket } from '../hooks/useGameSocket.js';
 
-type RowKey = 'front' | 'middle' | 'back';
+type RowKey = 'top' | 'middle' | 'bottom';
 
 const ROW_LIMITS: Record<RowKey, number> = {
-  front: 3,
+  top: 3,
   middle: 5,
-  back: 5,
+  bottom: 5,
 };
 
 const SUIT_ORDER: Record<Suit, number> = {
@@ -34,9 +34,9 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
   phoneState,
   emitAction,
 }) => {
-  const [front, setFront] = useState<Card[]>([]);
+  const [top, setTop] = useState<Card[]>([]);
   const [middle, setMiddle] = useState<Card[]>([]);
-  const [back, setBack] = useState<Card[]>([]);
+  const [bottom, setBottom] = useState<Card[]>([]);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<'rank' | 'suit'>('rank');
   const [showFoulConfirm, setShowFoulConfirm] = useState(false);
@@ -45,11 +45,11 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
 
   const placedIds = useMemo(() => {
     const ids = new Set<string>();
-    front.forEach((c) => ids.add(c.id));
+    top.forEach((c) => ids.add(c.id));
     middle.forEach((c) => ids.add(c.id));
-    back.forEach((c) => ids.add(c.id));
+    bottom.forEach((c) => ids.add(c.id));
     return ids;
-  }, [front, middle, back]);
+  }, [top, middle, bottom]);
 
   const trayCards = useMemo(() => {
     const remaining = phoneState.hand.filter((c) => !placedIds.has(c.id));
@@ -66,28 +66,28 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
   }, [phoneState.hand, placedIds, sortMode]);
 
   const allPlaced =
-    front.length === 3 && middle.length === 5 && back.length === 5;
+    top.length === 3 && middle.length === 5 && bottom.length === 5;
 
   const validation = useMemo(() => {
     if (!allPlaced) return null;
     try {
-      return validateAyos({ front, middle, back }, phoneState.rules);
+      return validateAyos({ top, middle, bottom }, phoneState.rules);
     } catch {
       return null;
     }
-  }, [allPlaced, front, middle, back, phoneState.rules]);
+  }, [allPlaced, top, middle, bottom, phoneState.rules]);
 
-  const frontLabel = useMemo(() => {
-    if (validation) return validation.frontEval.label;
-    if (front.length === 3) {
+  const topLabel = useMemo(() => {
+    if (validation) return validation.topEval.label;
+    if (top.length === 3) {
       try {
-        return evaluate3CardHand(front).label;
+        return evaluate3CardHand(top).label;
       } catch {
         return null;
       }
     }
     return null;
-  }, [validation, front]);
+  }, [validation, top]);
 
   const middleLabel = useMemo(() => {
     if (validation) return validation.middleEval.label;
@@ -101,28 +101,28 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
     return null;
   }, [validation, middle]);
 
-  const backLabel = useMemo(() => {
-    if (validation) return validation.backEval.label;
-    if (back.length === 5) {
+  const bottomLabel = useMemo(() => {
+    if (validation) return validation.bottomEval.label;
+    if (bottom.length === 5) {
       try {
-        return evaluate5CardHand(back).label;
+        return evaluate5CardHand(bottom).label;
       } catch {
         return null;
       }
     }
     return null;
-  }, [validation, back]);
+  }, [validation, bottom]);
 
   const getRowSetter = (row: RowKey) => {
-    if (row === 'front') return setFront;
+    if (row === 'top') return setTop;
     if (row === 'middle') return setMiddle;
-    return setBack;
+    return setBottom;
   };
 
   const getRowCards = (row: RowKey): Card[] => {
-    if (row === 'front') return front;
+    if (row === 'top') return top;
     if (row === 'middle') return middle;
-    return back;
+    return bottom;
   };
 
   const handleTrayCardClick = (card: Card) => {
@@ -160,9 +160,9 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
   };
 
   const handleClearAll = () => {
-    setFront([]);
+    setTop([]);
     setMiddle([]);
-    setBack([]);
+    setBottom([]);
     setSelectedCardId(null);
   };
 
@@ -172,7 +172,7 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
     setShowFoulConfirm(false);
     emitAction(
       'phone:lock_ayos',
-      { ayos: { front, middle, back } },
+      { ayos: { top, middle, bottom } },
       () => {
         setBusy(false);
       }
@@ -279,15 +279,15 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
 
       {validation?.isFoul && (
         <div className="sunog-alert">
-          🔥 SUNOG (Foul): {validation.reason ?? 'Back must be ≥ Middle ≥ Front'}
+          🔥 SUNOG (Foul): {validation.reason ?? 'Bottom must be ≥ Middle ≥ Top'}
         </div>
       )}
 
       {(
         [
-          { key: 'front' as const, title: 'Ulo (Front 3)', label: frontLabel, cards: front },
-          { key: 'middle' as const, title: 'Gitna (Middle 5)', label: middleLabel, cards: middle },
-          { key: 'back' as const, title: 'Paa (Back 5)', label: backLabel, cards: back },
+          { key: 'top' as const, title: 'Top (Taas 3)', label: topLabel, cards: top },
+          { key: 'middle' as const, title: 'Middle (Gitna 5)', label: middleLabel, cards: middle },
+          { key: 'bottom' as const, title: 'Bottom (Baba 5)', label: bottomLabel, cards: bottom },
         ]
       ).map(({ key, title, label, cards }) => {
         const limit = ROW_LIMITS[key];
@@ -393,7 +393,7 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
           <div className="modal-panel">
             <h3 style={{ margin: 0, color: '#fecaca' }}>🔥 Sunog (Foul) Warning</h3>
             <p style={{ margin: 0, fontSize: 14, color: 'var(--text-primary)' }}>
-              Your hand violates Back ≥ Middle ≥ Front and will auto-lose all 3 rows.
+              Your hand violates Bottom ≥ Middle ≥ Top and will auto-lose all 3 rows.
               Are you sure you want to lock it in?
             </p>
             <div className="action-bar">

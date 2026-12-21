@@ -40,7 +40,7 @@ function getStraightHigh(sortedDescRanks: number[]): number | null {
   return null;
 }
 
-/** Evaluates a 3-card Front hand (High Card, One Pair, or Three of a Kind only). */
+/** Evaluates a 3-card Top hand (High Card, One Pair, or Three of a Kind only). */
 export function evaluate3CardHand(cards: Card[]): EvaluatedHand {
   if (cards.length !== 3) {
     throw new Error(`evaluate3CardHand requires 3 cards, got ${cards.length}`);
@@ -74,7 +74,7 @@ export function evaluate3CardHand(cards: Card[]): EvaluatedHand {
   };
 }
 
-/** Evaluates a 5-card Middle or Back hand (High Card through Royal Flush). */
+/** Evaluates a 5-card Middle or Bottom hand (High Card through Royal Flush). */
 export function evaluate5CardHand(cards: Card[]): EvaluatedHand {
   if (cards.length !== 5) {
     throw new Error(`evaluate5CardHand requires 5 cards, got ${cards.length}`);
@@ -184,50 +184,50 @@ export function compareEvaluatedHands(a: EvaluatedHand, b: EvaluatedHand): numbe
   return 0;
 }
 
-/** Validates an Ayos arrangement against the Golden Rule (Back >= Middle >= Front). */
+/** Validates an Ayos arrangement against the Golden Rule (Bottom >= Middle >= Top). */
 export function validateAyos(ayos: Ayos, _rules: HouseRules): AyosValidation {
-  if (ayos.front.length !== 3 || ayos.middle.length !== 5 || ayos.back.length !== 5) {
-    throw new Error('Ayos must have 3 front, 5 middle, and 5 back cards');
+  if (ayos.top.length !== 3 || ayos.middle.length !== 5 || ayos.bottom.length !== 5) {
+    throw new Error('Ayos must have 3 top, 5 middle, and 5 bottom cards');
   }
   const allIds = new Set([
-    ...ayos.front.map((c) => c.id),
+    ...ayos.top.map((c) => c.id),
     ...ayos.middle.map((c) => c.id),
-    ...ayos.back.map((c) => c.id),
+    ...ayos.bottom.map((c) => c.id),
   ]);
   if (allIds.size !== 13) {
     throw new Error('Ayos must contain 13 distinct cards');
   }
 
-  const frontEval = evaluate3CardHand(ayos.front);
+  const topEval = evaluate3CardHand(ayos.top);
   const middleEval = evaluate5CardHand(ayos.middle);
-  const backEval = evaluate5CardHand(ayos.back);
+  const bottomEval = evaluate5CardHand(ayos.bottom);
 
-  if (compareEvaluatedHands(backEval, middleEval) < 0) {
+  if (compareEvaluatedHands(bottomEval, middleEval) < 0) {
     return {
       valid: false,
       isFoul: true,
-      reason: 'Middle hand is stronger than Back hand',
-      frontEval,
+      reason: 'Middle hand is stronger than Bottom hand',
+      topEval,
       middleEval,
-      backEval,
+      bottomEval,
     };
   }
-  if (compareEvaluatedHands(middleEval, frontEval) < 0) {
+  if (compareEvaluatedHands(middleEval, topEval) < 0) {
     return {
       valid: false,
       isFoul: true,
-      reason: 'Front hand is stronger than Middle hand',
-      frontEval,
+      reason: 'Top hand is stronger than Middle hand',
+      topEval,
       middleEval,
-      backEval,
+      bottomEval,
     };
   }
 
   return {
     valid: true,
     isFoul: false,
-    frontEval,
+    topEval,
     middleEval,
-    backEval,
+    bottomEval,
   };
 }

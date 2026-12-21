@@ -9,15 +9,15 @@ This document defines the canonical domain vocabulary used across the game engin
 
 ## Hand Arrangement
 - **Ayos** (Arrangement): The 13-card split into three poker hands:
-  - **Ulo** (Front): 3-card hand (highest rank: Three of a Kind). Must be weaker than or equal to **Gitna**.
-  - **Gitna** (Middle): 5-card hand. Must be weaker than or equal to **Paa**, and stronger than or equal to **Ulo**.
-  - **Paa** (Back): 5-card hand. Must be the strongest of the three rows.
+  - **Top (Taas)**: 3-card hand (highest rank: Three of a Kind). Must be weaker than or equal to **Middle (Gitna)**.
+  - **Middle (Gitna)**: 5-card hand. Must be weaker than or equal to **Bottom (Baba)**, and stronger than or equal to **Top (Taas)**.
+  - **Bottom (Baba)**: 5-card hand. Must be the strongest of the three rows.
 
 ## Outcomes & Special Rules
-- **Sunog** / **Baliktad** (Foul / Mis-set): An invalid **Ayos** where `Ulo > Gitna` or `Gitna > Paa`. A fouled hand automatically loses all 3 rows (and forfeits royalties) against a non-fouled opponent.
-- **Sapaw** (Scoop): Winning all 3 rows (`Ulo`, `Gitna`, and `Paa`) against an opponent. Awards a Scoop bonus (typically +3 or 2x depending on house rules).
-- **Especial** (Royalties & 13-Card Naturals):
-  - **Row Royalties**: Bonus points awarded for premium hands in specific rows (e.g., Three of a Kind in Ulo, Full House/Four of a Kind/Straight Flush/Royal Flush in Gitna or Paa).
+- **Sunog** / **Baliktad** (Foul / Mis-set): An invalid **Ayos** where `Top > Middle` or `Middle > Bottom`. A fouled hand automatically loses all 3 rows (and forfeits Luck bonuses) against a non-fouled opponent.
+- **Sapaw** (Scoop): Winning all 3 rows (`Top`, `Middle`, and `Bottom`) against an opponent. Awards a Scoop bonus (typically +3 or 2x depending on house rules).
+- **Especial** (Luck & 13-Card Naturals):
+  - **Luck (Bonus)**: Bonus points awarded for premium hands in specific rows (Full House/Four of a Kind/Straight Flush/Royal Flush in Middle or Bottom). Three of a Kind on Top awards no Luck bonus.
   - **13-Card Naturals**: Instant-win special hands across all 13 cards (`DRAGON`, `THREE_STRAIGHTS`, `THREE_FLUSHES`, `SIX_PAIRS`) that bypass normal row-by-row comparison.
 - **Sukô** (Surrender): A Mananaya option (when enabled by house rules) to fold their 13-card hand before showdown, forfeiting half their **Taya** (`0.5x`) instead of risking a full loss or **Sapaw**.
 - **Tabla** (Tie / Push): An exact tie on a row between two players, resulting in 0 net points for that row.

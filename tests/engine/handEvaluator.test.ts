@@ -82,12 +82,12 @@ describe('handEvaluator', () => {
   });
 
   describe('validateAyos', () => {
-    it('accepts valid Golden Rule arrangement Back >= Middle >= Front', () => {
+    it('accepts valid Golden Rule arrangement Bottom >= Middle >= Top', () => {
       const res = validateAyos(
         {
-          front: [c(10, 'H'), c(10, 'D'), c(9, 'D')],
+          top: [c(10, 'H'), c(10, 'D'), c(9, 'D')],
           middle: [c(10, 'C'), c(11, 'H'), c(11, 'D'), c(4, 'C'), c(2, 'S')],
-          back: [c(14, 'S'), c(13, 'S'), c(12, 'S'), c(11, 'S'), c(10, 'S')],
+          bottom: [c(14, 'S'), c(13, 'S'), c(12, 'S'), c(11, 'S'), c(10, 'S')],
         },
         DEFAULT_HOUSE_RULES
       );
@@ -95,12 +95,12 @@ describe('handEvaluator', () => {
       expect(res.isFoul).toBe(false);
     });
 
-    it('flags foul when Front > Middle or Middle > Back', () => {
+    it('flags foul when Top > Middle or Middle > Bottom', () => {
       const foul = validateAyos(
         {
-          front: [c(12, 'D'), c(12, 'C'), c(13, 'S')],
+          top: [c(12, 'D'), c(12, 'C'), c(13, 'S')],
           middle: [c(12, 'S'), c(12, 'H'), c(11, 'D'), c(8, 'C'), c(2, 'S')],
-          back: [c(14, 'H'), c(13, 'H'), c(11, 'H'), c(10, 'H'), c(9, 'H')],
+          bottom: [c(14, 'H'), c(13, 'H'), c(11, 'H'), c(10, 'H'), c(9, 'H')],
         },
         DEFAULT_HOUSE_RULES
       );

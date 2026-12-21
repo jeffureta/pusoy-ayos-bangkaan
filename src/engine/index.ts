@@ -6,6 +6,6 @@ export {
   validateAyos,
 } from './handEvaluator.js';
 export { detectNatural } from './naturals.js';
-export { calculateHandRoyalties } from './royalties.js';
+export { calculateHandLuck } from './luck.js';
 export { scoreMatchup, scoreRound } from './scoring.js';
 export { chooseBotAction } from './botAi.js';

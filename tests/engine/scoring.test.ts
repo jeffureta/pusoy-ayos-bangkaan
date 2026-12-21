@@ -6,15 +6,15 @@ import type { Ayos, Card, Rank, Suit } from '../../src/shared/types.js';
 const c = (rank: Rank, suit: Suit): Card => ({ id: `${rank}${suit}`, rank, suit });
 
 const strongAyos: Ayos = {
-  front: [c(14, 'S'), c(14, 'H'), c(13, 'D')],
+  top: [c(14, 'S'), c(14, 'H'), c(13, 'D')],
   middle: [c(10, 'S'), c(10, 'H'), c(10, 'D'), c(4, 'C'), c(4, 'S')],
-  back: [c(14, 'C'), c(13, 'C'), c(12, 'C'), c(11, 'C'), c(10, 'C')],
+  bottom: [c(14, 'C'), c(13, 'C'), c(12, 'C'), c(11, 'C'), c(10, 'C')],
 };
 
 const weakAyos: Ayos = {
-  front: [c(2, 'S'), c(3, 'H'), c(5, 'D')],
+  top: [c(2, 'S'), c(3, 'H'), c(5, 'D')],
   middle: [c(6, 'S'), c(7, 'H'), c(8, 'D'), c(11, 'C'), c(12, 'S')],
-  back: [c(9, 'C'), c(9, 'D'), c(4, 'H'), c(3, 'C'), c(2, 'C')],
+  bottom: [c(9, 'C'), c(9, 'D'), c(4, 'H'), c(3, 'C'), c(2, 'C')],
 };
 
 describe('scoring', () => {
@@ -35,7 +35,7 @@ describe('scoring', () => {
     expect(res.netBangkaPoints).toBe(2);
   });
 
-  it('scores scoop (Sapaw) + royalties + taya', () => {
+  it('scores scoop (Sapaw) + luck + taya', () => {
     const res = scoreMatchup({
       mananayaSeat: 1,
       bangkaSeat: 0,
@@ -48,7 +48,7 @@ describe('scoring', () => {
       rules: DEFAULT_HOUSE_RULES,
     });
     expect(res.scoopWinner).toBe('MANANAYA');
-    // 3 rows + 3 scoopBonus + 12 royalties (2 middle FH + 10 back RF) = 18 * 2 = 36
+    // 3 rows + 3 scoopBonus + 12 luck (2 middle FH + 10 bottom RF) = 18 * 2 = 36
     expect(res.netMananayaPoints).toBe(36);
     expect(res.netBangkaPoints).toBe(-36);
   });

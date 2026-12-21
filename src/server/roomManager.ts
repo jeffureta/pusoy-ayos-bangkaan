@@ -15,14 +15,14 @@ import type {
   PlayerRoundStatus,
   PublicSeatView,
   RoundResult,
-  RoyaltyBreakdown,
+  LuckBreakdown,
   SeatIndex,
   ShowdownStage,
   TvViewState,
 } from '../shared/types.js';
 import type { AckResult, JoinAckResult } from '../shared/protocol.js';
 import {
-  calculateHandRoyalties,
+  calculateHandLuck,
   chooseBotAction,
   dealHands,
   detectNatural,
@@ -47,7 +47,7 @@ interface InternalSeat {
   lockedAyos: Ayos | null;
   isFoul: boolean;
   natural: NaturalDetection | null;
-  royalties: RoyaltyBreakdown | null;
+  luck: LuckBreakdown | null;
   roundDelta: number;
 }
 
@@ -101,7 +101,7 @@ export class RoomManager {
       lockedAyos: null,
       isFoul: false,
       natural: null,
-      royalties: null,
+      luck: null,
       roundDelta: 0,
     }));
   }
@@ -280,7 +280,7 @@ export class RoomManager {
     seat.lockedAyos = null;
     seat.isFoul = false;
     seat.natural = null;
-    seat.royalties = null;
+    seat.luck = null;
     seat.roundDelta = 0;
   }
 
@@ -343,7 +343,7 @@ export class RoomManager {
       seat.hand = hands[i];
       seat.lockedAyos = null;
       seat.isFoul = false;
-      seat.royalties = null;
+      seat.luck = null;
       seat.roundDelta = 0;
       seat.roundStatus = 'ARRANGING';
       seat.taya = seat.seatIndex === this.bangkaSeat ? 1 : seat.taya;
@@ -403,9 +403,9 @@ export class RoomManager {
     for (const seat of this.seats) {
       if (seat.roundStatus === 'ARRANGING') {
         const autoAyos: Ayos = {
-          front: seat.hand.slice(0, 3),
+          top: seat.hand.slice(0, 3),
           middle: seat.hand.slice(3, 8),
-          back: seat.hand.slice(8, 13),
+          bottom: seat.hand.slice(8, 13),
         };
         this.applyLockedAyos(seat, autoAyos);
       }
@@ -428,14 +428,14 @@ export class RoomManager {
 
     if (
       !ayos ||
-      ayos.front?.length !== 3 ||
+      ayos.top?.length !== 3 ||
       ayos.middle?.length !== 5 ||
-      ayos.back?.length !== 5
+      ayos.bottom?.length !== 5
     ) {
-      return { ok: false, error: 'Ayos must have 3 front, 5 middle, and 5 back cards' };
+      return { ok: false, error: 'Ayos must have 3 top, 5 middle, and 5 bottom cards' };
     }
 
-    const submitted = [...ayos.front, ...ayos.middle, ...ayos.back];
+    const submitted = [...ayos.top, ...ayos.middle, ...ayos.bottom];
     const submittedIds = new Set(submitted.map((c) => c.id));
     const handIds = new Set(seat.hand.map((c) => c.id));
 
@@ -458,9 +458,9 @@ export class RoomManager {
     const validation = validateAyos(ayos, this.rules);
     seat.lockedAyos = ayos;
     seat.isFoul = validation.isFoul;
-    seat.royalties = validation.isFoul
-      ? { front: 0, middle: 0, back: 0, total: 0, details: [] }
-      : calculateHandRoyalties(ayos.front, ayos.middle, ayos.back, this.rules);
+    seat.luck = validation.isFoul
+      ? { top: 0, middle: 0, bottom: 0, total: 0, details: [] }
+      : calculateHandLuck(ayos.top, ayos.middle, ayos.bottom, this.rules);
     seat.roundStatus = 'LOCKED';
   }
 
@@ -486,9 +486,9 @@ export class RoomManager {
 
     seat.natural = nat;
     seat.lockedAyos = {
-      front: seat.hand.slice(0, 3),
+      top: seat.hand.slice(0, 3),
       middle: seat.hand.slice(3, 8),
-      back: seat.hand.slice(8, 13),
+      bottom: seat.hand.slice(8, 13),
     };
     seat.isFoul = false;
     seat.roundStatus = 'NATURAL_DECLARED';
@@ -520,7 +520,7 @@ export class RoomManager {
     seat.lockedAyos = null;
     seat.isFoul = false;
     seat.natural = null;
-    seat.royalties = null;
+    seat.luck = null;
 
     this.checkAllLocked();
     this.notify();
@@ -553,7 +553,7 @@ export class RoomManager {
 
     const hasNatural = this.seats.some((s) => s.roundStatus === 'NATURAL_DECLARED');
     this.phase = 'SHOWDOWN';
-    this.showdownStage = hasNatural ? 'NATURALS' : 'FRONT';
+    this.showdownStage = hasNatural ? 'NATURALS' : 'TOP';
   }
 
   nextShowdownStage(): AckResult {
@@ -561,7 +561,7 @@ export class RoomManager {
       return { ok: false, error: 'Not in showdown phase' };
     }
 
-    const order: ShowdownStage[] = ['NATURALS', 'FRONT', 'MIDDLE', 'BACK', 'SUMMARY'];
+    const order: ShowdownStage[] = ['NATURALS', 'TOP', 'MIDDLE', 'BOTTOM', 'SUMMARY'];
     const idx = order.indexOf(this.showdownStage);
     if (idx < order.length - 1) {
       this.showdownStage = order[idx + 1];
@@ -621,7 +621,7 @@ export class RoomManager {
       s.lockedAyos = null;
       s.isFoul = false;
       s.natural = null;
-      s.royalties = null;
+      s.luck = null;
       s.roundDelta = 0;
     }
 
@@ -645,7 +645,7 @@ export class RoomManager {
       ...(revealCards && seat.lockedAyos ? { revealedAyos: seat.lockedAyos } : {}),
       ...(revealCards ? { isFoul: seat.isFoul } : {}),
       ...(revealCards && seat.natural ? { natural: seat.natural } : {}),
-      ...(revealCards && seat.royalties ? { royalties: seat.royalties } : {}),
+      ...(revealCards && seat.luck ? { luck: seat.luck } : {}),
       ...(revealCards ? { roundDelta: seat.roundDelta } : {}),
     };
   }
