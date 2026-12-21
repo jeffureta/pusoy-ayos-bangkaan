@@ -39,10 +39,9 @@ export interface Ayos {
 }
 
 export interface LuckBreakdown {
-  top: number;
-  middle: number;
-  bottom: number;
-  total: number;
+  hasLuck: boolean;
+  middle: boolean;
+  bottom: boolean;
   details: string[];
 }
 
@@ -106,7 +105,6 @@ export interface MatchupResult {
   rows: RowComparison[];
   pusoyWinner: 'BANGKA' | 'MANANAYA' | null;
   pusoyReason?: 'SWEEP' | 'LUCK' | 'FOUL' | null;
-  luckDiff: number; // positive = Mananaya net gain, negative = Bangka net gain
   netMananayaPoints: number;
   netBangkaPoints: number;
 }

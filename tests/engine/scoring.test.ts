@@ -150,11 +150,24 @@ describe('scoring', () => {
     expect(res.netBangkaPoints).toBe(-20);
   });
 
-  it('scores Luck as automatic Pusoy win (2x bet) and compares Luck strength when both have Luck', () => {
-    const oneLuck = scoreMatchup({
+  it('does NOT treat Full House as Luck, and scores 4K/SF/RF as automatic Pusoy win with poker & suit tiebreaks', () => {
+    // Full House in Middle + Bottom (smallLuckAyos) is NOT Luck anymore
+    const fullHouseNotLuck = scoreMatchup({
       mananayaSeat: 1,
       bangkaSeat: 0,
       mananayaAyos: smallLuckAyos,
+      bangkaAyos: plainStrongAyos,
+      surrendered: false,
+      taya: 20,
+      rules: rulesWithBet(20),
+    });
+    expect(fullHouseNotLuck.pusoyReason).not.toBe('LUCK');
+
+    // Royal Flush beats Full House via LUCK (2x bet = 40)
+    const oneLuck = scoreMatchup({
+      mananayaSeat: 1,
+      bangkaSeat: 0,
+      mananayaAyos: luckStrongAyos,
       bangkaAyos: plainStrongAyos,
       surrendered: false,
       taya: 20,
@@ -165,19 +178,30 @@ describe('scoring', () => {
     expect(oneLuck.netMananayaPoints).toBe(40);
     expect(oneLuck.netBangkaPoints).toBe(-40);
 
-    const bothLuck = scoreMatchup({
+    // Royal Flush of Spades beats Royal Flush of Clubs via suit hierarchy
+    const rfClubsAyos: Ayos = {
+      top: [c(2, 'C'), c(3, 'D'), c(4, 'H')],
+      middle: [c(6, 'C'), c(6, 'D'), c(7, 'H'), c(7, 'S'), c(8, 'C')],
+      bottom: [c(14, 'C'), c(13, 'C'), c(12, 'C'), c(11, 'C'), c(10, 'C')],
+    };
+    const rfSpadesAyos: Ayos = {
+      top: [c(2, 'S'), c(3, 'H'), c(4, 'D')],
+      middle: [c(6, 'S'), c(6, 'H'), c(7, 'D'), c(7, 'C'), c(8, 'S')],
+      bottom: [c(14, 'S'), c(13, 'S'), c(12, 'S'), c(11, 'S'), c(10, 'S')],
+    };
+    const bothRf = scoreMatchup({
       mananayaSeat: 1,
       bangkaSeat: 0,
-      mananayaAyos: smallLuckAyos,
-      bangkaAyos: luckStrongAyos,
+      mananayaAyos: rfClubsAyos,
+      bangkaAyos: rfSpadesAyos,
       surrendered: false,
       taya: 20,
       rules: rulesWithBet(20),
     });
-    expect(bothLuck.pusoyWinner).toBe('BANGKA');
-    expect(bothLuck.pusoyReason).toBe('LUCK');
-    expect(bothLuck.netMananayaPoints).toBe(-40);
-    expect(bothLuck.netBangkaPoints).toBe(40);
+    expect(bothRf.pusoyWinner).toBe('BANGKA');
+    expect(bothRf.pusoyReason).toBe('LUCK');
+    expect(bothRf.netMananayaPoints).toBe(-40);
+    expect(bothRf.netBangkaPoints).toBe(40);
   });
 
   it('scores single foul as Pusoy loss (2x bet) and double foul as 0', () => {

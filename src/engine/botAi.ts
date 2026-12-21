@@ -66,7 +66,7 @@ export function chooseBotAction(
         bottomEval.categoryRank * 100 +
         middleEval.categoryRank * 80 +
         topEval.categoryRank * 60 +
-        luck.total * 50 +
+        (luck.hasLuck ? 500 : 0) +
         (bottomEval.tiebreakers[0] ?? 0) +
         (middleEval.tiebreakers[0] ?? 0) +
         (topEval.tiebreakers[0] ?? 0);

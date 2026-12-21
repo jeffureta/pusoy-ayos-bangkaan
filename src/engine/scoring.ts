@@ -8,7 +8,7 @@ import type {
   SeatIndex,
 } from '../shared/types.js';
 import { compareEvaluatedHands, validateAyos } from './handEvaluator.js';
-import { calculateHandLuck } from './luck.js';
+import { compareLuckHands, getBestLuckHand } from './luck.js';
 
 /**
  * Allocates a bet across Top (25%), Middle (50%), and Bottom (25%).
@@ -56,7 +56,6 @@ export function scoreMatchup(params: {
       rows: [],
       pusoyWinner: null,
       pusoyReason: null,
-      luckDiff: 0,
       netMananayaPoints,
       netBangkaPoints: -netMananayaPoints,
     };
@@ -78,7 +77,6 @@ export function scoreMatchup(params: {
       rows: [],
       pusoyWinner: null,
       pusoyReason: null,
-      luckDiff: 0,
       netMananayaPoints: 0,
       netBangkaPoints: 0,
     };
@@ -96,44 +94,55 @@ export function scoreMatchup(params: {
       rows: [],
       pusoyWinner: mananayaFoul ? 'BANGKA' : 'MANANAYA',
       pusoyReason: 'FOUL',
-      luckDiff: 0,
       netMananayaPoints,
       netBangkaPoints: -netMananayaPoints,
     };
   }
 
-  // Check Luck: Luck counts as an automatic Pusoy win (2x bet when Pusoy enabled)
-  const mLuck = calculateHandLuck(
-    mananayaAyos!.top,
-    mananayaAyos!.middle,
-    mananayaAyos!.bottom,
-    rules
-  );
-  const bLuck = calculateHandLuck(
-    bangkaAyos!.top,
-    bangkaAyos!.middle,
-    bangkaAyos!.bottom,
-    rules
-  );
-  const luckDiff = mLuck.total - bLuck.total;
+  // Check Luck: Four of a Kind, Straight Flush, or Royal Flush counts as an automatic Pusoy win.
+  // If both players hold Luck hands, the superior 5-card hand wins (Royal Flush ties broken by suit: S > H > D > C).
+  if (rules.luckEnabled) {
+    const mBestLuck = getBestLuckHand(
+      mananayaAyos!.middle,
+      mananayaAyos!.bottom,
+      rules
+    );
+    const bBestLuck = getBestLuckHand(
+      bangkaAyos!.middle,
+      bangkaAyos!.bottom,
+      rules
+    );
 
-  if (rules.luckEnabled && (mLuck.total > 0 || bLuck.total > 0) && mLuck.total !== bLuck.total) {
-    const pusoyWinner = mLuck.total > bLuck.total ? 'MANANAYA' : 'BANGKA';
-    const netMananayaPoints = pusoyWinner === 'MANANAYA' ? pusoyPayout : -pusoyPayout;
-    return {
-      mananayaSeat,
-      bangkaSeat,
-      taya: bet,
-      surrendered: false,
-      mananayaFoul: false,
-      bangkaFoul: false,
-      rows: [],
-      pusoyWinner,
-      pusoyReason: 'LUCK',
-      luckDiff,
-      netMananayaPoints,
-      netBangkaPoints: -netMananayaPoints,
-    };
+    if (mBestLuck || bBestLuck) {
+      let pusoyWinner: 'BANGKA' | 'MANANAYA' | null = null;
+      if (mBestLuck && !bBestLuck) {
+        pusoyWinner = 'MANANAYA';
+      } else if (!mBestLuck && bBestLuck) {
+        pusoyWinner = 'BANGKA';
+      } else if (mBestLuck && bBestLuck) {
+        const cmp = compareLuckHands(mBestLuck, bBestLuck);
+        if (cmp > 0) pusoyWinner = 'MANANAYA';
+        else if (cmp < 0) pusoyWinner = 'BANGKA';
+      }
+
+      if (pusoyWinner) {
+        const netMananayaPoints =
+          pusoyWinner === 'MANANAYA' ? pusoyPayout : -pusoyPayout;
+        return {
+          mananayaSeat,
+          bangkaSeat,
+          taya: bet,
+          surrendered: false,
+          mananayaFoul: false,
+          bangkaFoul: false,
+          rows: [],
+          pusoyWinner,
+          pusoyReason: 'LUCK',
+          netMananayaPoints,
+          netBangkaPoints: -netMananayaPoints,
+        };
+      }
+    }
   }
 
   // Normal 3-row comparison with 25% / 50% / 25% stakes
@@ -188,7 +197,6 @@ export function scoreMatchup(params: {
     rows,
     pusoyWinner,
     pusoyReason: pusoyWinner ? 'SWEEP' : null,
-    luckDiff,
     netMananayaPoints,
     netBangkaPoints: netMananayaPoints === 0 ? 0 : -netMananayaPoints,
   };

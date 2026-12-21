@@ -463,7 +463,7 @@ export class RoomManager {
     seat.lockedAyos = ayos;
     seat.isFoul = validation.isFoul;
     seat.luck = validation.isFoul
-      ? { top: 0, middle: 0, bottom: 0, total: 0, details: [] }
+      ? { hasLuck: false, middle: false, bottom: false, details: [] }
       : calculateHandLuck(ayos.top, ayos.middle, ayos.bottom, this.rules);
     seat.roundStatus = 'LOCKED';
   }

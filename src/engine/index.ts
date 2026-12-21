@@ -5,6 +5,13 @@ export {
   compareEvaluatedHands,
   validateAyos,
 } from './handEvaluator.js';
-export { calculateHandLuck } from './luck.js';
+export {
+  calculateHandLuck,
+  compareLuckHands,
+  getBestLuckHand,
+  getLuckHands,
+  isLuckCategory,
+  SUIT_RANK,
+} from './luck.js';
 export { scoreMatchup, scoreRound } from './scoring.js';
 export { chooseBotAction } from './botAi.js';

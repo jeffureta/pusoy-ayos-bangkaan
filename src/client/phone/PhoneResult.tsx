@@ -115,24 +115,6 @@ export const PhoneResult: React.FC<PhoneResultProps> = ({ phoneState }) => {
               );
             })}
 
-            {m.luckDiff !== 0 && (
-              <div className="matchup-row">
-                <span>Luck</span>
-                <span
-                  className={
-                    (isBangka ? -m.luckDiff : m.luckDiff) >= 0
-                      ? 'delta-pos'
-                      : 'delta-neg'
-                  }
-                >
-                  {(() => {
-                    const rNet = isBangka ? -m.luckDiff : m.luckDiff;
-                    return rNet >= 0 ? `+${rNet}` : rNet;
-                  })()}
-                </span>
-              </div>
-            )}
-
             {m.pusoyWinner && (
               <div className="matchup-row">
                 <span>Multiplier</span>
