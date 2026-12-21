@@ -14,6 +14,7 @@ import {
   isCardsOpened,
   isSeatPusoyLoser,
   isSeatPusoyWinner,
+  isSeatTabla,
   getSeatPusoyStatus,
   getRowHandLabel,
 } from '../../src/client/tv/TvShowdown.js';
@@ -273,5 +274,88 @@ describe('TvShowdown row hand labels', () => {
       })
     );
     expect(closedHtml).not.toContain('tv-row-hand-label');
+  });
+});
+
+describe('TvShowdown Tabla (tie) indicator', () => {
+  const noop = () => {};
+
+  it('returns false when CLOSED even if matchups have 0 net points', () => {
+    const state = makeTvState('CLOSED', [
+      makeMatchup(1, null),
+      makeMatchup(2, null),
+      makeMatchup(3, null),
+    ]);
+    expect(isSeatTabla(state.seats[0], state)).toBe(false);
+    expect(isSeatTabla(state.seats[1], state)).toBe(false);
+  });
+
+  it('returns true for Mananaya with net 0 (not surrendered, not Pusoy) and false otherwise', () => {
+    const m1 = makeMatchup(1, null);
+    const m2 = makeMatchup(2, null);
+    m2.surrendered = true;
+    const m3 = makeMatchup(3, null);
+    m3.netMananayaPoints = 20;
+    m3.netBangkaPoints = -20;
+
+    const state = makeTvState('OPEN', [m1, m2, m3]);
+    state.seats[2].roundStatus = 'SURRENDERED';
+    state.roundResult!.seatDeltas = { 0: -20, 1: 0, 2: -10, 3: 20 };
+
+    expect(isSeatTabla(state.seats[1], state)).toBe(true);
+    expect(isSeatTabla(state.seats[2], state)).toBe(false);
+    expect(isSeatTabla(state.seats[3], state)).toBe(false);
+    expect(isSeatTabla(state.seats[0], state)).toBe(false);
+  });
+
+  it('returns true for Bangka when net delta is 0 with no Pusoy win/loss', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, null),
+      makeMatchup(2, null),
+      makeMatchup(3, null),
+    ]);
+    state.roundResult!.seatDeltas = { 0: 0, 1: 0, 2: 0, 3: 0 };
+    expect(isSeatTabla(state.seats[0], state)).toBe(true);
+
+    const pusoyState = makeTvState('OPEN', [
+      makeMatchup(1, 'BANGKA', 'SWEEP'),
+      makeMatchup(2, 'MANANAYA', 'SWEEP'),
+      makeMatchup(3, null),
+    ]);
+    pusoyState.roundResult!.seatDeltas = { 0: 0, 1: 40, 2: -40, 3: 0 };
+    expect(isSeatTabla(pusoyState.seats[0], pusoyState)).toBe(false);
+    expect(isSeatTabla(pusoyState.seats[3], pusoyState)).toBe(true);
+  });
+
+  it('renders silver floating Tabla text with data-text and calm seat border when OPEN', () => {
+    const m1 = makeMatchup(1, null);
+    const state = makeTvState('OPEN', [m1]);
+    state.roundResult!.seatDeltas = { 0: 0, 1: 0, 2: 0, 3: 0 };
+
+    const html = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+    expect(html).toContain('tv-pusoy-float-text is-tabla');
+    expect(html).toContain('data-text="Tabla"');
+    expect(html).toContain('aria-label="Tabla (Tie)"');
+    expect(html).toContain('>Tabla<');
+    expect(html).not.toContain('is-pusoy-winner');
+    expect(html).not.toContain('is-pusoy-loser');
+  });
+
+  it('defines Tabla CSS reflection animation and reduced-motion override', () => {
+    const css = readFileSync(resolve('src/client/styles/tv.css'), 'utf-8');
+    expect(css).toContain('.tv-pusoy-float-text.is-tabla');
+    expect(css).toContain('.tv-pusoy-float-text.is-tabla::after');
+    expect(css).toContain('content: attr(data-text);');
+    expect(css).toContain('transform: scaleY(-1);');
+    expect(css).toContain('prefers-reduced-motion');
   });
 });

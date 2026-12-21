@@ -18,7 +18,7 @@ This document defines the canonical domain vocabulary used across the game engin
 - **Sapaw** (Scoop): Winning all 3 rows (`Top`, `Middle`, and `Bottom`) against an opponent. Awards a Scoop bonus (typically +3 or 2x depending on house rules).
 - **Luck (Bonus)**: Bonus points awarded for premium hands in specific rows (Full House/Four of a Kind/Straight Flush/Royal Flush in Middle or Bottom). Three of a Kind on Top awards no Luck bonus.
 - **Sukô** (Surrender): A Mananaya option (when enabled by house rules) to fold their 13-card hand before showdown, forfeiting half their **Taya** (`0.5x`) instead of risking a full loss or **Sapaw**.
-- **Tabla** (Tie / Push): An exact tie on a row between two players, resulting in 0 net points for that row.
+- **Tabla** (Tie / Push): An exact tie on a row or an even head-to-head matchup (`+0` net points) between a player and the Bangka, displayed with a `"Tabla"` callout on the TV Showdown when the round ends with `+0` (and no Pusoy win/loss or surrender).
 - **Pasa** (Pass Bangka): Passing the **Bangka** role to the next seat clockwise (either voluntarily or on rotation).
 - **Open**: The TV host action after all players lock their arrangements that opens all 4 seats' hands simultaneously, displays scores/deltas, and unlocks **Deal Next Round**.
 - **X2**: The double-payout indicator shown when a player wins a matchup via Pusoy (Sweep, Foul, or Luck).
