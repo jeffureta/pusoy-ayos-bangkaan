@@ -98,7 +98,7 @@ export const TvTable: React.FC<TvTableProps> = ({ state }) => {
                 />
                 <span className="tv-player-name">{seat.name}</span>
               </div>
-              <span className="tv-badge tv-badge-taya">{seat.taya}x Taya</span>
+              <span className="tv-badge tv-badge-taya">Bet {seat.taya}</span>
             </div>
 
             <FaceDownStack />

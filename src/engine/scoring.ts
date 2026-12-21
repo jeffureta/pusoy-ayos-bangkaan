@@ -4,10 +4,23 @@ import type {
   MatchupResult,
   RoundResult,
   RowComparison,
+  RowStakes,
   SeatIndex,
 } from '../shared/types.js';
 import { compareEvaluatedHands, validateAyos } from './handEvaluator.js';
 import { calculateHandLuck } from './luck.js';
+
+/**
+ * Allocates a bet across Top (25%), Middle (50%), and Bottom (25%).
+ * Top and Bottom are rounded down to the nearest whole number; the remainder
+ * goes to Middle so Top + Middle + Bottom always equals `bet`.
+ */
+export function calculateRowStakes(bet: number): RowStakes {
+  const top = Math.floor(bet * 0.25);
+  const bottom = Math.floor(bet * 0.25);
+  const middle = bet - top - bottom;
+  return { top, middle, bottom };
+}
 
 /** Scores a 1-vs-1 matchup between a Mananaya and the Bangka. */
 export function scoreMatchup(params: {
@@ -25,23 +38,24 @@ export function scoreMatchup(params: {
     mananayaAyos,
     bangkaAyos,
     surrendered,
-    taya,
     rules,
   } = params;
 
-  const mult = taya * rules.baseStake;
+  const bet = rules.betAmount;
+  const pusoyPayout = rules.pusoyEnabled ? bet * 2 : bet;
 
   if (surrendered) {
-    const netMananayaPoints = -1 * mult;
+    const netMananayaPoints = -bet;
     return {
       mananayaSeat,
       bangkaSeat,
-      taya,
+      taya: bet,
       surrendered: true,
       mananayaFoul: false,
       bangkaFoul: false,
       rows: [],
-      scoopWinner: null,
+      pusoyWinner: null,
+      pusoyReason: null,
       luckDiff: 0,
       netMananayaPoints,
       netBangkaPoints: -netMananayaPoints,
@@ -57,12 +71,13 @@ export function scoreMatchup(params: {
     return {
       mananayaSeat,
       bangkaSeat,
-      taya,
+      taya: bet,
       surrendered: false,
       mananayaFoul: true,
       bangkaFoul: true,
       rows: [],
-      scoopWinner: null,
+      pusoyWinner: null,
+      pusoyReason: null,
       luckDiff: 0,
       netMananayaPoints: 0,
       netBangkaPoints: 0,
@@ -70,24 +85,59 @@ export function scoreMatchup(params: {
   }
 
   if (mananayaFoul || bangkaFoul) {
-    const foulPenalty = (3 + rules.scoopBonusPoints) * rules.scoopMultiplier;
-    const netMananayaPoints = (mananayaFoul ? -foulPenalty : foulPenalty) * mult;
+    const netMananayaPoints = mananayaFoul ? -pusoyPayout : pusoyPayout;
     return {
       mananayaSeat,
       bangkaSeat,
-      taya,
+      taya: bet,
       surrendered: false,
       mananayaFoul,
       bangkaFoul,
       rows: [],
-      scoopWinner: mananayaFoul ? 'BANGKA' : 'MANANAYA',
+      pusoyWinner: mananayaFoul ? 'BANGKA' : 'MANANAYA',
+      pusoyReason: 'FOUL',
       luckDiff: 0,
       netMananayaPoints,
       netBangkaPoints: -netMananayaPoints,
     };
   }
 
-  // Both valid: compare 3 rows
+  // Check Luck: Luck counts as an automatic Pusoy win (2x bet when Pusoy enabled)
+  const mLuck = calculateHandLuck(
+    mananayaAyos!.top,
+    mananayaAyos!.middle,
+    mananayaAyos!.bottom,
+    rules
+  );
+  const bLuck = calculateHandLuck(
+    bangkaAyos!.top,
+    bangkaAyos!.middle,
+    bangkaAyos!.bottom,
+    rules
+  );
+  const luckDiff = mLuck.total - bLuck.total;
+
+  if (rules.luckEnabled && (mLuck.total > 0 || bLuck.total > 0) && mLuck.total !== bLuck.total) {
+    const pusoyWinner = mLuck.total > bLuck.total ? 'MANANAYA' : 'BANGKA';
+    const netMananayaPoints = pusoyWinner === 'MANANAYA' ? pusoyPayout : -pusoyPayout;
+    return {
+      mananayaSeat,
+      bangkaSeat,
+      taya: bet,
+      surrendered: false,
+      mananayaFoul: false,
+      bangkaFoul: false,
+      rows: [],
+      pusoyWinner,
+      pusoyReason: 'LUCK',
+      luckDiff,
+      netMananayaPoints,
+      netBangkaPoints: -netMananayaPoints,
+    };
+  }
+
+  // Normal 3-row comparison with 25% / 50% / 25% stakes
+  const stakes = calculateRowStakes(bet);
   const rowPairs: Array<{
     row: 'top' | 'middle' | 'bottom';
     mEval: typeof mVal.topEval;
@@ -106,7 +156,8 @@ export function scoreMatchup(params: {
   for (const { row, mEval, bEval } of rowPairs) {
     const cmp = compareEvaluatedHands(mEval, bEval);
     const winner = cmp > 0 ? 'MANANAYA' : cmp < 0 ? 'BANGKA' : 'TIE';
-    const points = cmp > 0 ? 1 : cmp < 0 ? -1 : 0;
+    const rowStake = stakes[row];
+    const points = cmp > 0 ? rowStake : cmp < 0 ? -rowStake : 0;
     rowScore += points;
     if (cmp > 0) mWins++;
     if (cmp < 0) bWins++;
@@ -119,42 +170,27 @@ export function scoreMatchup(params: {
     });
   }
 
-  const scoopWinner = mWins === 3 ? 'MANANAYA' : bWins === 3 ? 'BANGKA' : null;
-  let basePoints = rowScore;
-  if (scoopWinner === 'MANANAYA') {
-    basePoints = (rowScore + rules.scoopBonusPoints) * rules.scoopMultiplier;
-  } else if (scoopWinner === 'BANGKA') {
-    basePoints = (rowScore - rules.scoopBonusPoints) * rules.scoopMultiplier;
+  const pusoyWinner = mWins === 3 ? 'MANANAYA' : bWins === 3 ? 'BANGKA' : null;
+  let netMananayaPoints = rowScore;
+  if (pusoyWinner === 'MANANAYA') {
+    netMananayaPoints = pusoyPayout;
+  } else if (pusoyWinner === 'BANGKA') {
+    netMananayaPoints = -pusoyPayout;
   }
-
-  const mLuck = calculateHandLuck(
-    mananayaAyos!.top,
-    mananayaAyos!.middle,
-    mananayaAyos!.bottom,
-    rules
-  );
-  const bLuck = calculateHandLuck(
-    bangkaAyos!.top,
-    bangkaAyos!.middle,
-    bangkaAyos!.bottom,
-    rules
-  );
-  const luckDiff = mLuck.total - bLuck.total;
-
-  const netMananayaPoints = (basePoints + luckDiff) * mult;
 
   return {
     mananayaSeat,
     bangkaSeat,
-    taya,
+    taya: bet,
     surrendered: false,
     mananayaFoul: false,
     bangkaFoul: false,
     rows,
-    scoopWinner,
+    pusoyWinner,
+    pusoyReason: pusoyWinner ? 'SWEEP' : null,
     luckDiff,
     netMananayaPoints,
-    netBangkaPoints: -netMananayaPoints,
+    netBangkaPoints: netMananayaPoints === 0 ? 0 : -netMananayaPoints,
   };
 }
 
@@ -187,7 +223,7 @@ export function scoreRound(params: {
       mananayaAyos: seat.ayos,
       bangkaAyos: bangka.ayos,
       surrendered: seat.surrendered,
-      taya: seat.taya,
+      taya: rules.betAmount,
       rules,
     });
     matchups.push(matchup);

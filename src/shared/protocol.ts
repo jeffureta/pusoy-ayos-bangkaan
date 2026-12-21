@@ -51,10 +51,6 @@ export interface ClientToServerEvents {
     payload: { roomCode: string; token: string },
     ack?: (res: JoinAckResult) => void
   ) => void;
-  'phone:set_taya': (
-    payload: { taya: number },
-    ack?: (res: AckResult) => void
-  ) => void;
   'phone:lock_ayos': (
     payload: { ayos: Ayos },
     ack?: (res: AckResult) => void

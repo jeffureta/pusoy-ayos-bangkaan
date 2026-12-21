@@ -23,26 +23,32 @@ export const RANK_LABELS: Record<Rank, string> = {
   14: 'A',
 };
 
-export const TAYA_MULTIPLIERS: readonly number[] = [1, 2, 3, 5];
+export const BET_MIN = 5;
+export const BET_MAX = 100;
+export const BET_STEP = 5;
+export const DEFAULT_BET = 20;
+
+export const BET_OPTIONS: readonly number[] = Array.from(
+  { length: (BET_MAX - BET_MIN) / BET_STEP + 1 },
+  (_, i) => BET_MIN + i * BET_STEP
+);
 
 export const HOUSE_RULES_PRESETS: Record<HouseRulesPreset, HouseRules> = {
   classic_bangkaan: {
     preset: 'classic_bangkaan',
     allowSurrender: true,
     luckEnabled: true,
-    scoopBonusPoints: 3,
-    scoopMultiplier: 1,
+    pusoyEnabled: true,
     timerSeconds: 90,
-    baseStake: 1,
+    betAmount: DEFAULT_BET,
   },
   base_rules: {
     preset: 'base_rules',
     allowSurrender: false,
     luckEnabled: false,
-    scoopBonusPoints: 0,
-    scoopMultiplier: 1,
+    pusoyEnabled: false,
     timerSeconds: 0,
-    baseStake: 1,
+    betAmount: DEFAULT_BET,
   },
 };
 

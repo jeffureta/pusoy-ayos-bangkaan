@@ -384,24 +384,6 @@ export async function createGameServer(
       );
     });
 
-    socket.on('phone:set_taya', (payload, ack) => {
-      const meta = socketMeta.get(socket.id);
-      void runSocketAction(
-        socket,
-        'phone:set_taya',
-        meta?.roomCode,
-        payload,
-        ack,
-        () => {
-          const room = meta ? rooms.get(meta.roomCode) : undefined;
-          if (!room || meta?.seatIndex === undefined) {
-            return { ok: false, error: 'Not seated in a room' };
-          }
-          return room.setTaya(meta.seatIndex, payload.taya);
-        }
-      );
-    });
-
     socket.on('phone:lock_ayos', (payload, ack) => {
       const meta = socketMeta.get(socket.id);
       void runSocketAction(

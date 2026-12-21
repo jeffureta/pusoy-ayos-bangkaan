@@ -98,7 +98,7 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
                 {isBangka ? (
                   <span className="tv-badge tv-badge-gold">👑 Bangka</span>
                 ) : (
-                  <span className="tv-badge tv-badge-taya">{seat.taya}x</span>
+                  <span className="tv-badge tv-badge-taya">Bet {seat.taya}</span>
                 )}
               </div>
 
@@ -108,9 +108,9 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
                 {seat.roundStatus === 'SURRENDERED' && (
                   <span className="tv-callout tv-callout-suko">SUKÔ</span>
                 )}
-                {isSummary && matchup?.scoopWinner && (
-                  <span className="tv-callout tv-callout-sapaw">
-                    SAPAW! ({matchup.scoopWinner === 'MANANAYA' ? 'WIN' : 'BANGKA'})
+                {isSummary && matchup?.pusoyWinner && (
+                  <span className="tv-callout tv-callout-pusoy">
+                    PUSOY! ({matchup.pusoyWinner === 'MANANAYA' ? 'WIN' : 'BANGKA'})
                   </span>
                 )}
               </div>

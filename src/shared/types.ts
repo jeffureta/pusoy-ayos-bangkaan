@@ -59,14 +59,19 @@ export type HouseRulesPreset =
   | 'classic_bangkaan'
   | 'base_rules';
 
+export interface RowStakes {
+  top: number;
+  middle: number;
+  bottom: number;
+}
+
 export interface HouseRules {
   preset: HouseRulesPreset;
   allowSurrender: boolean;
   luckEnabled: boolean;
-  scoopBonusPoints: number;
-  scoopMultiplier: number;
+  pusoyEnabled: boolean;
   timerSeconds: number; // 0 = no timer
-  baseStake: number;
+  betAmount: number; // 5..100, step 5, default 20
 }
 
 export type GamePhase =
@@ -103,9 +108,10 @@ export interface MatchupResult {
   mananayaFoul: boolean;
   bangkaFoul: boolean;
   rows: RowComparison[];
-  scoopWinner: 'BANGKA' | 'MANANAYA' | null;
+  pusoyWinner: 'BANGKA' | 'MANANAYA' | null;
+  pusoyReason?: 'SWEEP' | 'LUCK' | 'FOUL' | null;
   luckDiff: number; // positive = Mananaya net gain, negative = Bangka net gain
-  netMananayaPoints: number; // after taya multiplier
+  netMananayaPoints: number;
   netBangkaPoints: number;
 }
 
