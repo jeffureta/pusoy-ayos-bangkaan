@@ -75,7 +75,7 @@ describe('RoomManager', () => {
     const tv = rm.getTvView();
     expect(tv.phase).toBe('ARRANGING');
     for (const s of tv.seats) {
-      expect(s.revealedAyos).toBeUndefined();
+      expect(s.openedAyos).toBeUndefined();
       expect((s as unknown as Record<string, unknown>).hand).toBeUndefined();
     }
 
@@ -83,7 +83,7 @@ describe('RoomManager', () => {
     expect(phone0).not.toBeNull();
     expect(phone0!.hand).toHaveLength(13);
     for (const s of phone0!.seats) {
-      expect(s.revealedAyos).toBeUndefined();
+      expect(s.openedAyos).toBeUndefined();
       expect((s as unknown as Record<string, unknown>).hand).toBeUndefined();
     }
   });
@@ -147,20 +147,20 @@ describe('RoomManager', () => {
     const hand0 = rm.getPhoneView(0)!.hand;
     expect(rm.lockAyos(0, makeValidAyos(hand0)).ok).toBe(true);
 
-    // All 4 locked -> should be in SHOWDOWN
+    // All 4 locked -> should be in SHOWDOWN (CLOSED)
     let tv = rm.getTvView();
     expect(tv.phase).toBe('SHOWDOWN');
-    expect(tv.showdownStage).toBe('TOP');
-
-    // Step through showdown stages until ROUND_SUMMARY
-    let guard = 0;
-    while (rm.getTvView().phase === 'SHOWDOWN' && guard < 10) {
-      rm.nextShowdownStage();
-      guard++;
+    expect(tv.showdownStage).toBe('CLOSED');
+    for (const s of tv.seats) {
+      expect(s.openedAyos).toBeUndefined();
     }
+
+    // Single openShowdown() transitions directly to ROUND_SUMMARY (OPEN)
+    expect(rm.openShowdown().ok).toBe(true);
 
     tv = rm.getTvView();
     expect(tv.phase).toBe('ROUND_SUMMARY');
+    expect(tv.showdownStage).toBe('OPEN');
     expect(tv.roundResult).not.toBeNull();
 
     const totalChips = tv.seats.reduce((sum, s) => sum + s.chips, 0);

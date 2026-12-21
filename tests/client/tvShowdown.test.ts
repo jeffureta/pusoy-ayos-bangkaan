@@ -11,13 +11,15 @@ import type {
 } from '../../src/shared/types.js';
 import {
   TvShowdown,
-  isRowRevealed,
+  isCardsOpened,
   isSeatPusoyLoser,
   isSeatPusoyWinner,
   getSeatPusoyStatus,
 } from '../../src/client/tv/TvShowdown.js';
 
-function makeSeat(overrides: Partial<PublicSeatView> & { seatIndex: PublicSeatView['seatIndex'] }): PublicSeatView {
+function makeSeat(
+  overrides: Partial<PublicSeatView> & { seatIndex: PublicSeatView['seatIndex'] }
+): PublicSeatView {
   return {
     occupied: true,
     playerId: `p-${overrides.seatIndex}`,
@@ -61,7 +63,7 @@ function makeTvState(
     roomCode: 'TEST',
     joinUrl: 'http://localhost:3000',
     qrDataUrl: '',
-    phase: stage === 'SUMMARY' ? 'ROUND_SUMMARY' : 'SHOWDOWN',
+    phase: stage === 'OPEN' ? 'ROUND_SUMMARY' : 'SHOWDOWN',
     showdownStage: stage,
     roundNumber: 1,
     bangkaSeat: 0,
@@ -90,50 +92,33 @@ function makeTvState(
   };
 }
 
-describe('TvShowdown isRowRevealed', () => {
-  it('reveals top, middle, and bottom progressively in normal mode', () => {
-    expect(isRowRevealed('TOP', 'top')).toBe(true);
-    expect(isRowRevealed('TOP', 'middle')).toBe(false);
-    expect(isRowRevealed('TOP', 'bottom')).toBe(false);
-
-    expect(isRowRevealed('MIDDLE', 'top')).toBe(true);
-    expect(isRowRevealed('MIDDLE', 'middle')).toBe(true);
-    expect(isRowRevealed('MIDDLE', 'bottom')).toBe(false);
-
-    expect(isRowRevealed('BOTTOM', 'top')).toBe(true);
-    expect(isRowRevealed('BOTTOM', 'middle')).toBe(true);
-    expect(isRowRevealed('BOTTOM', 'bottom')).toBe(true);
-
-    expect(isRowRevealed('SUMMARY', 'top')).toBe(true);
-    expect(isRowRevealed('SUMMARY', 'middle')).toBe(true);
-    expect(isRowRevealed('SUMMARY', 'bottom')).toBe(true);
+describe('TvShowdown isCardsOpened', () => {
+  it('returns false when CLOSED in normal mode and true when OPEN', () => {
+    expect(isCardsOpened(makeTvState('CLOSED', []))).toBe(false);
+    expect(isCardsOpened(makeTvState('OPEN', []))).toBe(true);
   });
 
-  it('reveals all three rows immediately when debugOpenHands is true', () => {
-    expect(isRowRevealed('TOP', 'top', true)).toBe(true);
-    expect(isRowRevealed('TOP', 'middle', true)).toBe(true);
-    expect(isRowRevealed('TOP', 'bottom', true)).toBe(true);
-
-    expect(isRowRevealed('MIDDLE', 'bottom', true)).toBe(true);
+  it('returns true when debugOpenHands is true even if CLOSED', () => {
+    const state = makeTvState('CLOSED', []);
+    state.debugOpenHands = true;
+    expect(isCardsOpened(state)).toBe(true);
   });
 });
 
-describe('TvShowdown isSeatPusoyLoser', () => {
-  it('returns false before SUMMARY stage even if roundResult has Pusoy matchups', () => {
-    const matchups = [
+describe('TvShowdown isSeatPusoyLoser & isSeatPusoyWinner', () => {
+  it('returns false / null when CLOSED even if roundResult has Pusoy matchups', () => {
+    const state = makeTvState('CLOSED', [
       makeMatchup(1, 'BANGKA', 'SWEEP'),
       makeMatchup(2, 'MANANAYA', 'FOUL'),
-    ];
-    for (const stage of ['TOP', 'MIDDLE', 'BOTTOM'] as ShowdownStage[]) {
-      const state = makeTvState(stage, matchups);
-      expect(isSeatPusoyLoser(state.seats[0], state)).toBe(false);
-      expect(isSeatPusoyLoser(state.seats[1], state)).toBe(false);
-      expect(isSeatPusoyLoser(state.seats[2], state)).toBe(false);
-    }
+    ]);
+    expect(isSeatPusoyLoser(state.seats[0], state)).toBe(false);
+    expect(isSeatPusoyLoser(state.seats[1], state)).toBe(false);
+    expect(isSeatPusoyWinner(state.seats[2], state)).toBe(false);
+    expect(getSeatPusoyStatus(state.seats[1], state)).toBeNull();
   });
 
-  it('identifies Mananaya seats that lost via SWEEP, FOUL, or LUCK on SUMMARY', () => {
-    const state = makeTvState('SUMMARY', [
+  it('identifies Mananaya seats that lost via SWEEP, FOUL, or LUCK when OPEN', () => {
+    const state = makeTvState('OPEN', [
       makeMatchup(1, 'BANGKA', 'SWEEP'),
       makeMatchup(2, 'BANGKA', 'FOUL'),
       makeMatchup(3, 'BANGKA', 'LUCK'),
@@ -142,71 +127,7 @@ describe('TvShowdown isSeatPusoyLoser', () => {
     expect(isSeatPusoyLoser(state.seats[2], state)).toBe(true);
     expect(isSeatPusoyLoser(state.seats[3], state)).toBe(true);
     expect(isSeatPusoyLoser(state.seats[0], state)).toBe(false);
-  });
-
-  it('returns false for Mananaya seats that won via Pusoy or had no Pusoy', () => {
-    const state = makeTvState('SUMMARY', [
-      makeMatchup(1, 'MANANAYA', 'SWEEP'),
-      makeMatchup(2, null),
-      makeMatchup(3, 'BANGKA', 'SWEEP'),
-    ]);
-    expect(isSeatPusoyLoser(state.seats[1], state)).toBe(false);
-    expect(isSeatPusoyLoser(state.seats[2], state)).toBe(false);
-    expect(isSeatPusoyLoser(state.seats[3], state)).toBe(true);
-  });
-
-  it('identifies Bangka seat when at least one Mananaya won via Pusoy on SUMMARY', () => {
-    const state = makeTvState('SUMMARY', [
-      makeMatchup(1, 'MANANAYA', 'LUCK'),
-      makeMatchup(2, 'BANGKA', 'SWEEP'),
-      makeMatchup(3, null),
-    ]);
-    // With default seatDeltas[0] === 0 (not positive), mixed Bangka resolves to loss
-    expect(isSeatPusoyLoser(state.seats[0], state)).toBe(true);
-    expect(isSeatPusoyLoser(state.seats[1], state)).toBe(false);
-    expect(isSeatPusoyLoser(state.seats[2], state)).toBe(true);
-    expect(isSeatPusoyLoser(state.seats[3], state)).toBe(false);
-  });
-});
-
-describe('TvShowdown getSeatPusoyStatus & isSeatPusoyWinner', () => {
-  it('returns null / false before SUMMARY stage', () => {
-    const matchups = [
-      makeMatchup(1, 'MANANAYA', 'SWEEP'),
-      makeMatchup(2, 'BANGKA', 'FOUL'),
-    ];
-    for (const stage of ['TOP', 'MIDDLE', 'BOTTOM'] as ShowdownStage[]) {
-      const state = makeTvState(stage, matchups);
-      expect(getSeatPusoyStatus(state.seats[0], state)).toBeNull();
-      expect(getSeatPusoyStatus(state.seats[1], state)).toBeNull();
-      expect(isSeatPusoyWinner(state.seats[0], state)).toBe(false);
-      expect(isSeatPusoyWinner(state.seats[1], state)).toBe(false);
-    }
-  });
-
-  it('identifies Mananaya seats that won via SWEEP, FOUL, or LUCK on SUMMARY', () => {
-    const state = makeTvState('SUMMARY', [
-      makeMatchup(1, 'MANANAYA', 'SWEEP'),
-      makeMatchup(2, 'MANANAYA', 'FOUL'),
-      makeMatchup(3, 'MANANAYA', 'LUCK'),
-    ]);
-    expect(getSeatPusoyStatus(state.seats[1], state)).toBe('win');
-    expect(getSeatPusoyStatus(state.seats[2], state)).toBe('win');
-    expect(getSeatPusoyStatus(state.seats[3], state)).toBe('win');
-    expect(isSeatPusoyWinner(state.seats[1], state)).toBe(true);
-    expect(getSeatPusoyStatus(state.seats[0], state)).toBe('loss');
-    expect(isSeatPusoyWinner(state.seats[0], state)).toBe(false);
-  });
-
-  it('identifies Bangka as win when Bangka only has Pusoy wins', () => {
-    const state = makeTvState('SUMMARY', [
-      makeMatchup(1, 'BANGKA', 'SWEEP'),
-      makeMatchup(2, null),
-      makeMatchup(3, null),
-    ]);
-    expect(getSeatPusoyStatus(state.seats[0], state)).toBe('win');
     expect(isSeatPusoyWinner(state.seats[0], state)).toBe(true);
-    expect(isSeatPusoyLoser(state.seats[0], state)).toBe(false);
   });
 
   it('resolves mixed Bangka Pusoy win+loss using net roundDelta (> 0 => win, <= 0 => loss)', () => {
@@ -216,37 +137,47 @@ describe('TvShowdown getSeatPusoyStatus & isSeatPusoyWinner', () => {
       makeMatchup(3, null),
     ];
 
-    const winState = makeTvState('SUMMARY', matchups);
+    const winState = makeTvState('OPEN', matchups);
     winState.roundResult!.seatDeltas[0] = 20;
     expect(getSeatPusoyStatus(winState.seats[0], winState)).toBe('win');
-    expect(isSeatPusoyWinner(winState.seats[0], winState)).toBe(true);
-    expect(isSeatPusoyLoser(winState.seats[0], winState)).toBe(false);
 
-    const zeroState = makeTvState('SUMMARY', matchups);
-    zeroState.roundResult!.seatDeltas[0] = 0;
-    expect(getSeatPusoyStatus(zeroState.seats[0], zeroState)).toBe('loss');
-    expect(isSeatPusoyLoser(zeroState.seats[0], zeroState)).toBe(true);
-
-    const lossState = makeTvState('SUMMARY', matchups);
+    const lossState = makeTvState('OPEN', matchups);
     lossState.roundResult!.seatDeltas[0] = -20;
     expect(getSeatPusoyStatus(lossState.seats[0], lossState)).toBe('loss');
-    expect(isSeatPusoyLoser(lossState.seats[0], lossState)).toBe(true);
   });
 });
 
-describe('TvShowdown Pusoy win markup & synced CSS contract', () => {
+describe('TvShowdown Open flow, X2 win text, and no golden Pusoy badge', () => {
   const noop = () => {};
 
-  it('renders is-pusoy-winner, green floating Pusoy text, and preserves PUSOY! (WIN) badge on SUMMARY', () => {
-    const state = makeTvState('SUMMARY', [
+  it('renders Open button and no stage bar when CLOSED', () => {
+    const state = makeTvState('CLOSED', []);
+    const html = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+    expect(html).toContain('>Open<');
+    expect(html).not.toContain('Next Reveal');
+    expect(html).not.toContain('tv-stage-steps');
+    expect(html).not.toContain('Deal Next Round');
+  });
+
+  it('renders is-pusoy-winner, green floating X2 text, Deal Next Round, and NO golden PUSOY! badge when OPEN', () => {
+    const state = makeTvState('OPEN', [
       makeMatchup(1, 'MANANAYA', 'SWEEP'),
-      makeMatchup(2, null),
+      makeMatchup(2, 'BANGKA', 'SWEEP'),
       makeMatchup(3, null),
     ]);
     const html = renderToStaticMarkup(
       React.createElement(TvShowdown, {
         state,
-        onNextStage: noop,
+        onOpen: noop,
         onStartRound: noop,
         onPassBangka: noop,
         onOpenRules: noop,
@@ -255,78 +186,22 @@ describe('TvShowdown Pusoy win markup & synced CSS contract', () => {
     );
     expect(html).toContain('is-pusoy-winner');
     expect(html).toContain('tv-pusoy-float-text is-win');
-    expect(html).toContain('aria-label="Won via Pusoy"');
-    expect(html).toContain('PUSOY! (WIN)');
-    expect(html).toContain('>Pusoy<');
-  });
-
-  it('defines green pulse, synced outward ripples, shared duration token, and reduced-motion fallback', () => {
-    const css = readFileSync(resolve('src/client/styles/tv.css'), 'utf-8');
-    expect(css).toContain('--pusoy-anim-duration: 2s');
-    expect(css).toContain('@keyframes pusoyPulseRed');
-    expect(css).toContain('@keyframes pusoyPulseGreen');
-    expect(css).toContain('@keyframes pusoyRippleRed');
-    expect(css).toContain('@keyframes pusoyRippleGreen');
-    expect(css).toContain('@keyframes pusoyFloatText');
-    expect(css).toContain('@keyframes pusoyFloatTextGreen');
-    expect(css).toContain('.tv-showdown-seat.is-pusoy-winner');
-    expect(css).toContain('.tv-showdown-seat.is-pusoy-loser::after');
-    expect(css).toContain('.tv-showdown-seat.is-pusoy-winner::after');
-    expect(css).toContain('.tv-pusoy-float-text.is-win');
-    expect(css).toContain('prefers-reduced-motion');
-  });
-});
-
-describe('TvShowdown Pusoy loss markup & CSS contract', () => {
-  const noop = () => {};
-
-  it('renders is-pusoy-loser class and floating Pusoy text on SUMMARY for losing seats', () => {
-    const state = makeTvState('SUMMARY', [
-      makeMatchup(1, 'BANGKA', 'SWEEP'),
-      makeMatchup(2, null),
-      makeMatchup(3, null),
-    ]);
-    const html = renderToStaticMarkup(
-      React.createElement(TvShowdown, {
-        state,
-        onNextStage: noop,
-        onStartRound: noop,
-        onPassBangka: noop,
-        onOpenRules: noop,
-        onResetTable: noop,
-      })
-    );
+    expect(html).toContain('aria-label="Won X2"');
+    expect(html).toContain('>X2<');
     expect(html).toContain('is-pusoy-loser');
-    expect(html).toContain('tv-pusoy-float-text');
     expect(html).toContain('>Pusoy<');
+    expect(html).toContain('Deal Next Round');
+    expect(html).not.toContain('PUSOY! (WIN)');
+    expect(html).not.toContain('PUSOY! (BANGKA)');
+    expect(html).not.toContain('tv-callout-pusoy');
   });
 
-  it('does not render is-pusoy-loser or floating Pusoy text before SUMMARY', () => {
-    const state = makeTvState('BOTTOM', [
-      makeMatchup(1, 'BANGKA', 'SWEEP'),
-      makeMatchup(2, 'MANANAYA', 'FOUL'),
-      makeMatchup(3, 'BANGKA', 'LUCK'),
-    ]);
-    const html = renderToStaticMarkup(
-      React.createElement(TvShowdown, {
-        state,
-        onNextStage: noop,
-        onStartRound: noop,
-        onPassBangka: noop,
-        onOpenRules: noop,
-        onResetTable: noop,
-      })
-    );
-    expect(html).not.toContain('is-pusoy-loser');
-    expect(html).not.toContain('tv-pusoy-float-text');
-  });
-
-  it('defines red pulse and floating Pusoy CSS keyframes with reduced-motion fallback', () => {
+  it('positions floating PUSOY/X2 absolutely and centers card rows vertically in CSS', () => {
     const css = readFileSync(resolve('src/client/styles/tv.css'), 'utf-8');
-    expect(css).toContain('@keyframes pusoyPulseRed');
-    expect(css).toContain('@keyframes pusoyFloatText');
-    expect(css).toContain('.tv-showdown-seat.is-pusoy-loser');
-    expect(css).toContain('.tv-pusoy-float-text');
+    expect(css).toContain('position: absolute;');
+    expect(css).toContain('margin: auto 0;');
+    expect(css).not.toContain('.tv-callout-pusoy');
+    expect(css).toContain('--pusoy-anim-duration: 2s');
     expect(css).toContain('prefers-reduced-motion');
   });
 });

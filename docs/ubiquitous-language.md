@@ -20,3 +20,5 @@ This document defines the canonical domain vocabulary used across the game engin
 - **Sukô** (Surrender): A Mananaya option (when enabled by house rules) to fold their 13-card hand before showdown, forfeiting half their **Taya** (`0.5x`) instead of risking a full loss or **Sapaw**.
 - **Tabla** (Tie / Push): An exact tie on a row between two players, resulting in 0 net points for that row.
 - **Pasa** (Pass Bangka): Passing the **Bangka** role to the next seat clockwise (either voluntarily or on rotation).
+- **Open**: The TV host action after all players lock their arrangements that opens all 4 seats' hands simultaneously, displays scores/deltas, and unlocks **Deal Next Round**.
+- **X2**: The double-payout indicator shown when a player wins a matchup via Pusoy (Sweep, Foul, or Luck).

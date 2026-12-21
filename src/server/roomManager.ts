@@ -520,25 +520,15 @@ export class RoomManager {
     }
 
     this.phase = 'SHOWDOWN';
-    this.showdownStage = 'TOP';
+    this.showdownStage = 'CLOSED';
   }
 
-  nextShowdownStage(): AckResult {
-    if (this.phase !== 'SHOWDOWN' || !this.showdownStage) {
+  openShowdown(): AckResult {
+    if (this.phase !== 'SHOWDOWN') {
       return { ok: false, error: 'Not in showdown phase' };
     }
 
-    const order: ShowdownStage[] = ['TOP', 'MIDDLE', 'BOTTOM', 'SUMMARY'];
-    const idx = order.indexOf(this.showdownStage);
-    if (idx < order.length - 1) {
-      this.showdownStage = order[idx + 1];
-      if (this.showdownStage === 'SUMMARY') {
-        this.finalizeRoundSummary();
-      }
-    } else {
-      this.finalizeRoundSummary();
-    }
-
+    this.finalizeRoundSummary();
     this.notify();
     return { ok: true };
   }
@@ -551,7 +541,7 @@ export class RoomManager {
       this.deltasApplied = true;
     }
     this.phase = 'ROUND_SUMMARY';
-    this.showdownStage = 'SUMMARY';
+    this.showdownStage = 'OPEN';
   }
 
   passBangka(targetSeat?: SeatIndex): AckResult {
@@ -597,12 +587,11 @@ export class RoomManager {
   }
 
   private toPublicSeat(seat: InternalSeat): PublicSeatView {
-    const revealCards =
-      this.phase === 'SHOWDOWN' ||
+    const openCards =
       this.phase === 'ROUND_SUMMARY' ||
       (this.debugOpenHands &&
         this.areAllSeatsBots() &&
-        this.phase === 'ARRANGING' &&
+        (this.phase === 'ARRANGING' || this.phase === 'SHOWDOWN') &&
         seat.roundStatus === 'LOCKED');
     return {
       seatIndex: seat.seatIndex,
@@ -615,10 +604,10 @@ export class RoomManager {
       chips: seat.chips,
       taya: seat.taya,
       roundStatus: seat.roundStatus,
-      ...(revealCards && seat.lockedAyos ? { revealedAyos: seat.lockedAyos } : {}),
-      ...(revealCards ? { isFoul: seat.isFoul } : {}),
-      ...(revealCards && seat.luck ? { luck: seat.luck } : {}),
-      ...(revealCards ? { roundDelta: seat.roundDelta } : {}),
+      ...(openCards && seat.lockedAyos ? { openedAyos: seat.lockedAyos } : {}),
+      ...(openCards ? { isFoul: seat.isFoul } : {}),
+      ...(openCards && seat.luck ? { luck: seat.luck } : {}),
+      ...(openCards ? { roundDelta: seat.roundDelta } : {}),
     };
   }
 

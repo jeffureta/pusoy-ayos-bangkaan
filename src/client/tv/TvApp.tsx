@@ -84,7 +84,7 @@ export const TvApp: React.FC = () => {
       ) : (
         <TvShowdown
           state={tvState}
-          onNextStage={() => emitAction('tv:next_showdown_stage')}
+          onOpen={() => emitAction('tv:open_showdown')}
           onStartRound={() => emitAction('tv:start_round')}
           onPassBangka={() => emitAction('tv:pass_bangka', {})}
           onOpenRules={() => setRulesOpen(true)}

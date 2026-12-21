@@ -22,7 +22,7 @@ export const PhoneResult: React.FC<PhoneResultProps> = ({ phoneState }) => {
           Showdown {showdownStage ? `• ${showdownStage}` : ''}
         </span>
         <p style={{ margin: 0, color: 'var(--text-muted)' }}>
-          Revealing hands on the TV...
+          Waiting for TV to open hands...
         </p>
       </div>
     );
@@ -125,7 +125,7 @@ export const PhoneResult: React.FC<PhoneResultProps> = ({ phoneState }) => {
 
             {m.pusoyWinner && (
               <div className="matchup-row">
-                <span>Pusoy (2x)</span>
+                <span>Multiplier</span>
                 <span
                   className={
                     (isBangka ? m.pusoyWinner === 'BANGKA' : m.pusoyWinner === 'MANANAYA')
@@ -133,7 +133,7 @@ export const PhoneResult: React.FC<PhoneResultProps> = ({ phoneState }) => {
                       : 'delta-neg'
                   }
                 >
-                  {m.pusoyWinner === (isBangka ? 'BANGKA' : 'MANANAYA') ? 'WON' : 'LOST'}
+                  {m.pusoyWinner === (isBangka ? 'BANGKA' : 'MANANAYA') ? 'X2' : 'PUSOY'}
                 </span>
               </div>
             )}
