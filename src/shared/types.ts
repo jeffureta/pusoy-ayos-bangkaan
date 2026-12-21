@@ -55,28 +55,13 @@ export interface AyosValidation {
   bottomEval: EvaluatedHand;
 }
 
-export type NaturalType =
-  | 'DRAGON'
-  | 'THREE_STRAIGHTS'
-  | 'THREE_FLUSHES'
-  | 'SIX_PAIRS';
-
-export interface NaturalDetection {
-  isNatural: boolean;
-  type: NaturalType | null;
-  label: string | null;
-  points: number;
-}
-
 export type HouseRulesPreset =
-  | 'full_filipino'
   | 'classic_bangkaan'
   | 'base_rules';
 
 export interface HouseRules {
   preset: HouseRulesPreset;
   allowSurrender: boolean;
-  naturalsEnabled: boolean;
   luckEnabled: boolean;
   scoopBonusPoints: number;
   scoopMultiplier: number;
@@ -91,7 +76,6 @@ export type GamePhase =
   | 'ROUND_SUMMARY';
 
 export type ShowdownStage =
-  | 'NATURALS'
   | 'TOP'
   | 'MIDDLE'
   | 'BOTTOM'
@@ -101,8 +85,7 @@ export type PlayerRoundStatus =
   | 'WAITING'
   | 'ARRANGING'
   | 'LOCKED'
-  | 'SURRENDERED'
-  | 'NATURAL_DECLARED';
+  | 'SURRENDERED';
 
 export interface RowComparison {
   row: 'top' | 'middle' | 'bottom';
@@ -119,8 +102,6 @@ export interface MatchupResult {
   surrendered: boolean;
   mananayaFoul: boolean;
   bangkaFoul: boolean;
-  mananayaNatural: NaturalDetection | null;
-  bangkaNatural: NaturalDetection | null;
   rows: RowComparison[];
   scoopWinner: 'BANGKA' | 'MANANAYA' | null;
   luckDiff: number; // positive = Mananaya net gain, negative = Bangka net gain
@@ -148,7 +129,6 @@ export interface PublicSeatView {
   roundStatus: PlayerRoundStatus;
   revealedAyos?: Ayos;
   isFoul?: boolean;
-  natural?: NaturalDetection | null;
   luck?: LuckBreakdown | null;
   roundDelta?: number;
 }
@@ -183,7 +163,6 @@ export interface PhoneViewState {
   roundStatus: PlayerRoundStatus;
   hand: Card[];
   lockedAyos: Ayos | null;
-  natural: NaturalDetection | null;
   seats: PublicSeatView[];
   roundResult: RoundResult | null;
 }

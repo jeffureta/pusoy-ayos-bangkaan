@@ -8,14 +8,15 @@ import type { Card, Rank, Suit } from '../../src/shared/types.js';
 const c = (rank: Rank, suit: Suit): Card => ({ id: `${rank}${suit}`, rank, suit });
 
 describe('botAi', () => {
-  it('declares natural when natural is available and enabled', () => {
+  it('arranges a 13-card Dragon hand normally instead of declaring a natural', () => {
     const dragon: Card[] = [
       c(2, 'S'), c(3, 'H'), c(4, 'D'), c(5, 'C'), c(6, 'S'),
       c(7, 'H'), c(8, 'D'), c(9, 'C'), c(10, 'S'), c(11, 'H'),
       c(12, 'D'), c(13, 'C'), c(14, 'S'),
     ];
     const res = chooseBotAction(dragon, DEFAULT_HOUSE_RULES, false);
-    expect(res.action).toBe('DECLARE_NATURAL');
+    expect(res.action).toBe('LOCK_AYOS');
+    expect(res.ayos).toBeDefined();
   });
 
   it('never produces a fouled hand or drops/duplicates a card across 100 random dealt hands', () => {

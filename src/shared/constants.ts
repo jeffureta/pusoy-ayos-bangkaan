@@ -26,20 +26,9 @@ export const RANK_LABELS: Record<Rank, string> = {
 export const TAYA_MULTIPLIERS: readonly number[] = [1, 2, 3, 5];
 
 export const HOUSE_RULES_PRESETS: Record<HouseRulesPreset, HouseRules> = {
-  full_filipino: {
-    preset: 'full_filipino',
-    allowSurrender: true,
-    naturalsEnabled: true,
-    luckEnabled: true,
-    scoopBonusPoints: 3,
-    scoopMultiplier: 1,
-    timerSeconds: 90,
-    baseStake: 1,
-  },
   classic_bangkaan: {
     preset: 'classic_bangkaan',
     allowSurrender: true,
-    naturalsEnabled: false,
     luckEnabled: true,
     scoopBonusPoints: 3,
     scoopMultiplier: 1,
@@ -49,7 +38,6 @@ export const HOUSE_RULES_PRESETS: Record<HouseRulesPreset, HouseRules> = {
   base_rules: {
     preset: 'base_rules',
     allowSurrender: false,
-    naturalsEnabled: false,
     luckEnabled: false,
     scoopBonusPoints: 0,
     scoopMultiplier: 1,
@@ -58,4 +46,4 @@ export const HOUSE_RULES_PRESETS: Record<HouseRulesPreset, HouseRules> = {
   },
 };
 
-export const DEFAULT_HOUSE_RULES: HouseRules = HOUSE_RULES_PRESETS.full_filipino;
+export const DEFAULT_HOUSE_RULES: HouseRules = HOUSE_RULES_PRESETS.classic_bangkaan;

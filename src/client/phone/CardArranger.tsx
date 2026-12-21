@@ -197,14 +197,6 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
     });
   };
 
-  const handleDeclareNatural = () => {
-    if (!socket || !socket.connected || busy) return;
-    setBusy(true);
-    emitAction('phone:declare_natural', () => {
-      setBusy(false);
-    });
-  };
-
   if (phoneState.roundStatus !== 'ARRANGING') {
     return (
       <div className="phone-card" style={{ textAlign: 'center', padding: 24 }}>
@@ -214,7 +206,6 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
         <h2 style={{ margin: '8px 0 4px', fontSize: 20 }}>
           {phoneState.roundStatus === 'LOCKED' && 'Ayos Locked In!'}
           {phoneState.roundStatus === 'SURRENDERED' && 'Surrendered (Sukô)'}
-          {phoneState.roundStatus === 'NATURAL_DECLARED' && 'Natural Declared!'}
           {phoneState.roundStatus === 'WAITING' && 'Waiting for Round...'}
         </h2>
         <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 14 }}>
@@ -255,27 +246,6 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
           </div>
         </div>
       </div>
-
-      {phoneState.natural?.isNatural && (
-        <div className="natural-banner">
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--gold)' }}>
-              ✨ NATURAL: {phoneState.natural.label}
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--text-primary)' }}>
-              Instant +{phoneState.natural.points}u bonus
-            </div>
-          </div>
-          <button
-            type="button"
-            className="phone-btn phone-btn-primary phone-btn-sm"
-            disabled={busy}
-            onClick={handleDeclareNatural}
-          >
-            Declare +{phoneState.natural.points}u
-          </button>
-        </div>
-      )}
 
       {validation?.isFoul && (
         <div className="sunog-alert">

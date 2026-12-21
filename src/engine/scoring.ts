@@ -2,7 +2,6 @@ import type {
   Ayos,
   HouseRules,
   MatchupResult,
-  NaturalDetection,
   RoundResult,
   RowComparison,
   SeatIndex,
@@ -16,8 +15,6 @@ export function scoreMatchup(params: {
   bangkaSeat: SeatIndex;
   mananayaAyos: Ayos | null;
   bangkaAyos: Ayos | null;
-  mananayaNatural: NaturalDetection | null;
-  bangkaNatural: NaturalDetection | null;
   surrendered: boolean;
   taya: number;
   rules: HouseRules;
@@ -27,8 +24,6 @@ export function scoreMatchup(params: {
     bangkaSeat,
     mananayaAyos,
     bangkaAyos,
-    mananayaNatural,
-    bangkaNatural,
     surrendered,
     taya,
     rules,
@@ -45,33 +40,6 @@ export function scoreMatchup(params: {
       surrendered: true,
       mananayaFoul: false,
       bangkaFoul: false,
-      mananayaNatural,
-      bangkaNatural,
-      rows: [],
-      scoopWinner: null,
-      luckDiff: 0,
-      netMananayaPoints,
-      netBangkaPoints: -netMananayaPoints,
-    };
-  }
-
-  const mNat = mananayaNatural?.isNatural ? mananayaNatural : null;
-  const bNat = bangkaNatural?.isNatural ? bangkaNatural : null;
-
-  if (mNat || bNat) {
-    const mPts = mNat?.points ?? 0;
-    const bPts = bNat?.points ?? 0;
-    const diff = mPts - bPts;
-    const netMananayaPoints = diff * mult;
-    return {
-      mananayaSeat,
-      bangkaSeat,
-      taya,
-      surrendered: false,
-      mananayaFoul: false,
-      bangkaFoul: false,
-      mananayaNatural: mNat,
-      bangkaNatural: bNat,
       rows: [],
       scoopWinner: null,
       luckDiff: 0,
@@ -93,8 +61,6 @@ export function scoreMatchup(params: {
       surrendered: false,
       mananayaFoul: true,
       bangkaFoul: true,
-      mananayaNatural: null,
-      bangkaNatural: null,
       rows: [],
       scoopWinner: null,
       luckDiff: 0,
@@ -113,8 +79,6 @@ export function scoreMatchup(params: {
       surrendered: false,
       mananayaFoul,
       bangkaFoul,
-      mananayaNatural: null,
-      bangkaNatural: null,
       rows: [],
       scoopWinner: mananayaFoul ? 'BANGKA' : 'MANANAYA',
       luckDiff: 0,
@@ -186,8 +150,6 @@ export function scoreMatchup(params: {
     surrendered: false,
     mananayaFoul: false,
     bangkaFoul: false,
-    mananayaNatural: null,
-    bangkaNatural: null,
     rows,
     scoopWinner,
     luckDiff,
@@ -203,7 +165,6 @@ export function scoreRound(params: {
   seats: Array<{
     seatIndex: SeatIndex;
     ayos: Ayos | null;
-    natural: NaturalDetection | null;
     surrendered: boolean;
     taya: number;
   }>;
@@ -225,8 +186,6 @@ export function scoreRound(params: {
       bangkaSeat,
       mananayaAyos: seat.ayos,
       bangkaAyos: bangka.ayos,
-      mananayaNatural: seat.natural,
-      bangkaNatural: bangka.natural,
       surrendered: seat.surrendered,
       taya: seat.taya,
       rules,

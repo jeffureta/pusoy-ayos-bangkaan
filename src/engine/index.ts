@@ -5,7 +5,6 @@ export {
   compareEvaluatedHands,
   validateAyos,
 } from './handEvaluator.js';
-export { detectNatural } from './naturals.js';
 export { calculateHandLuck } from './luck.js';
 export { scoreMatchup, scoreRound } from './scoring.js';
 export { chooseBotAction } from './botAi.js';

@@ -10,7 +10,6 @@ import type {
   GamePhase,
   HouseRules,
   HouseRulesPreset,
-  NaturalDetection,
   PhoneViewState,
   PlayerRoundStatus,
   PublicSeatView,
@@ -25,7 +24,6 @@ import {
   calculateHandLuck,
   chooseBotAction,
   dealHands,
-  detectNatural,
   scoreRound,
   validateAyos,
 } from '../engine/index.js';
@@ -46,7 +44,6 @@ interface InternalSeat {
   hand: Card[];
   lockedAyos: Ayos | null;
   isFoul: boolean;
-  natural: NaturalDetection | null;
   luck: LuckBreakdown | null;
   roundDelta: number;
 }
@@ -100,7 +97,6 @@ export class RoomManager {
       hand: [],
       lockedAyos: null,
       isFoul: false,
-      natural: null,
       luck: null,
       roundDelta: 0,
     }));
@@ -279,7 +275,6 @@ export class RoomManager {
     seat.hand = [];
     seat.lockedAyos = null;
     seat.isFoul = false;
-    seat.natural = null;
     seat.luck = null;
     seat.roundDelta = 0;
   }
@@ -347,8 +342,6 @@ export class RoomManager {
       seat.roundDelta = 0;
       seat.roundStatus = 'ARRANGING';
       seat.taya = seat.seatIndex === this.bangkaSeat ? 1 : seat.taya;
-      const nat = detectNatural(seat.hand, this.rules);
-      seat.natural = nat.isNatural ? nat : null;
     }
 
     if (this.rules.timerSeconds > 0) {
@@ -386,9 +379,7 @@ export class RoomManager {
         if (seat.seatIndex !== this.bangkaSeat && TAYA_MULTIPLIERS.includes(action.taya)) {
           seat.taya = action.taya;
         }
-        if (action.action === 'DECLARE_NATURAL') {
-          this.declareNatural(seat.seatIndex);
-        } else if (action.action === 'SURRENDER') {
+        if (action.action === 'SURRENDER') {
           this.surrender(seat.seatIndex);
         } else if (action.ayos) {
           this.lockAyos(seat.seatIndex, action.ayos);
@@ -464,40 +455,6 @@ export class RoomManager {
     seat.roundStatus = 'LOCKED';
   }
 
-  declareNatural(seatIndex: SeatIndex): AckResult {
-    if (this.phase !== 'ARRANGING') {
-      return { ok: false, error: 'Not in arranging phase' };
-    }
-    if (!this.rules.naturalsEnabled) {
-      return { ok: false, error: 'Naturals are disabled' };
-    }
-    const seat = this.seats[seatIndex];
-    if (!seat || !seat.occupied) {
-      return { ok: false, error: 'Seat not occupied' };
-    }
-    if (seat.roundStatus !== 'ARRANGING') {
-      return { ok: false, error: 'Seat already locked' };
-    }
-
-    const nat = detectNatural(seat.hand, this.rules);
-    if (!nat.isNatural) {
-      return { ok: false, error: 'No natural hand detected' };
-    }
-
-    seat.natural = nat;
-    seat.lockedAyos = {
-      top: seat.hand.slice(0, 3),
-      middle: seat.hand.slice(3, 8),
-      bottom: seat.hand.slice(8, 13),
-    };
-    seat.isFoul = false;
-    seat.roundStatus = 'NATURAL_DECLARED';
-
-    this.checkAllLocked();
-    this.notify();
-    return { ok: true };
-  }
-
   surrender(seatIndex: SeatIndex): AckResult {
     if (this.phase !== 'ARRANGING') {
       return { ok: false, error: 'Not in arranging phase' };
@@ -519,7 +476,6 @@ export class RoomManager {
     seat.roundStatus = 'SURRENDERED';
     seat.lockedAyos = null;
     seat.isFoul = false;
-    seat.natural = null;
     seat.luck = null;
 
     this.checkAllLocked();
@@ -540,7 +496,6 @@ export class RoomManager {
       seats: this.seats.map((s) => ({
         seatIndex: s.seatIndex,
         ayos: s.lockedAyos,
-        natural: s.roundStatus === 'NATURAL_DECLARED' ? s.natural : null,
         surrendered: s.roundStatus === 'SURRENDERED',
         taya: s.taya,
       })),
@@ -551,9 +506,8 @@ export class RoomManager {
       s.roundDelta = this.roundResult.seatDeltas[s.seatIndex] ?? 0;
     }
 
-    const hasNatural = this.seats.some((s) => s.roundStatus === 'NATURAL_DECLARED');
     this.phase = 'SHOWDOWN';
-    this.showdownStage = hasNatural ? 'NATURALS' : 'TOP';
+    this.showdownStage = 'TOP';
   }
 
   nextShowdownStage(): AckResult {
@@ -561,7 +515,7 @@ export class RoomManager {
       return { ok: false, error: 'Not in showdown phase' };
     }
 
-    const order: ShowdownStage[] = ['NATURALS', 'TOP', 'MIDDLE', 'BOTTOM', 'SUMMARY'];
+    const order: ShowdownStage[] = ['TOP', 'MIDDLE', 'BOTTOM', 'SUMMARY'];
     const idx = order.indexOf(this.showdownStage);
     if (idx < order.length - 1) {
       this.showdownStage = order[idx + 1];
@@ -620,7 +574,6 @@ export class RoomManager {
       s.hand = [];
       s.lockedAyos = null;
       s.isFoul = false;
-      s.natural = null;
       s.luck = null;
       s.roundDelta = 0;
     }
@@ -644,7 +597,6 @@ export class RoomManager {
       roundStatus: seat.roundStatus,
       ...(revealCards && seat.lockedAyos ? { revealedAyos: seat.lockedAyos } : {}),
       ...(revealCards ? { isFoul: seat.isFoul } : {}),
-      ...(revealCards && seat.natural ? { natural: seat.natural } : {}),
       ...(revealCards && seat.luck ? { luck: seat.luck } : {}),
       ...(revealCards ? { roundDelta: seat.roundDelta } : {}),
     };
@@ -689,7 +641,6 @@ export class RoomManager {
       roundStatus: seat.roundStatus,
       hand: [...seat.hand],
       lockedAyos: seat.lockedAyos,
-      natural: seat.natural,
       seats: this.seats.map((s) => this.toPublicSeat(s)),
       roundResult:
         this.phase === 'SHOWDOWN' || this.phase === 'ROUND_SUMMARY'

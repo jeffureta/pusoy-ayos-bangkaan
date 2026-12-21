@@ -30,7 +30,6 @@ A local Wi-Fi **Pusoy Ayos Bangkaan** (Filipino 4-player 1-vs-3 Chinese Poker) p
 | **Sapaw (Foul)** | Mis-setting hand strength (e.g., Front stronger than Middle, or Middle stronger than Back) results in an automatic loss against the opponent. |
 | **Sunog (Scoop)** | Winning all 3 hands (Front, Middle, and Back) against an opponent doubles the base score for that matchup. |
 | **Royalties (Bonus)** | Special high-ranking hands in specific slots (e.g., **Three of a Kind in Front**, **Full House in Middle**, **Four of a Kind / Straight Flush in Back**) award bonus points. |
-| **13-Card Naturals** | Instant-win 13-card hands (e.g., **Dragon** `A-K-Q-J-10-9-8-7-6-5-4-3-2`, **Six Pairs**, **Three Flushes**, **Three Straights**) win immediately before normal comparison. |
 | **Sukô (Surrender)** | A player may fold/surrender before showdown to concede a fixed penalty rather than risking a **Sunog**. |
 | **Tabla (Tie)** | Identical hand ranks in a slot result in a tie (0 points for that slot). |
 | **Pasa (Pass / Rotate)** | Players can pass the **Bangkero** role or rotate it according to table rules between rounds. |

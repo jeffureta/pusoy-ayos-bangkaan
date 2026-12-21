@@ -11,7 +11,6 @@ export interface TvLobbyProps {
 }
 
 const PRESET_LABELS: Record<TvViewState['rules']['preset'], string> = {
-  full_filipino: 'Full Filipino Bangkaan',
   classic_bangkaan: 'Classic Bangkaan',
   base_rules: 'Base Rules',
 };
@@ -136,9 +135,6 @@ export const TvLobby: React.FC<TvLobbyProps> = ({
           <span className="tv-rules-pill">{PRESET_LABELS[state.rules.preset]}</span>
           <span className="tv-rules-pill">
             Scoop: {state.rules.scoopBonusPoints > 0 ? `+${state.rules.scoopBonusPoints}` : 'Off'}
-          </span>
-          <span className="tv-rules-pill">
-            Naturals: {state.rules.naturalsEnabled ? 'On' : 'Off'}
           </span>
           <span className="tv-rules-pill">
             Luck: {state.rules.luckEnabled ? 'On' : 'Off'}

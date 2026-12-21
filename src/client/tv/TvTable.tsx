@@ -10,7 +10,6 @@ const STATUS_META: Record<PlayerRoundStatus, { label: string; className: string 
   WAITING: { label: 'Waiting...', className: 'tv-status-arranging' },
   ARRANGING: { label: 'Arranging...', className: 'tv-status-arranging' },
   LOCKED: { label: 'Ready ✓', className: 'tv-status-locked' },
-  NATURAL_DECLARED: { label: 'NATURAL!', className: 'tv-status-natural' },
   SURRENDERED: { label: 'SUKÔ', className: 'tv-status-surrendered' },
 };
 

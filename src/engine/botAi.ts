@@ -4,7 +4,6 @@ import {
   evaluate3CardHand,
   evaluate5CardHand,
 } from './handEvaluator.js';
-import { detectNatural } from './naturals.js';
 import { calculateHandLuck } from './luck.js';
 
 function combinations<T>(arr: T[], k: number): T[][] {
@@ -33,15 +32,10 @@ export function chooseBotAction(
   rules: HouseRules,
   isBangka: boolean
 ): {
-  action: 'LOCK_AYOS' | 'SURRENDER' | 'DECLARE_NATURAL';
+  action: 'LOCK_AYOS' | 'SURRENDER';
   ayos?: Ayos;
   taya: number;
 } {
-  const natural = detectNatural(cards, rules);
-  if (natural.isNatural) {
-    return { action: 'DECLARE_NATURAL', taya: 1 };
-  }
-
   // Evaluate all C(13, 5) = 1287 possible Bottom hands and pick top 25 candidates.
   const bottomCandidates = combinations(cards, 5)
     .map((bottom) => ({ bottom, eval: evaluate5CardHand(bottom) }))
