@@ -15,6 +15,7 @@ import {
   isSeatPusoyLoser,
   isSeatPusoyWinner,
   getSeatPusoyStatus,
+  getRowHandLabel,
 } from '../../src/client/tv/TvShowdown.js';
 
 function makeSeat(
@@ -203,5 +204,74 @@ describe('TvShowdown Open flow, X2 win text, and no golden Pusoy badge', () => {
     expect(css).not.toContain('.tv-callout-pusoy');
     expect(css).toContain('--pusoy-anim-duration: 2s');
     expect(css).toContain('prefers-reduced-motion');
+  });
+});
+
+describe('TvShowdown row hand labels', () => {
+  const c = (rank: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14, suit: 'S' | 'H' | 'C' | 'D') => ({
+    id: `${rank}${suit}`,
+    rank,
+    suit,
+  });
+
+  const sampleAyos = {
+    top: [c(13, 'S'), c(6, 'C'), c(12, 'C')],
+    middle: [c(5, 'C'), c(4, 'H'), c(10, 'H'), c(3, 'H'), c(10, 'C')],
+    bottom: [c(14, 'H'), c(3, 'D'), c(2, 'H'), c(4, 'D'), c(12, 'D')],
+  };
+
+  it('returns concise labels for face-up seats (including fouled seats) and null when hidden or surrendered', () => {
+    const normalSeat = makeSeat({ seatIndex: 1, isBangka: false, openedAyos: sampleAyos });
+    expect(getRowHandLabel(normalSeat, 'top', true)).toBe('King High');
+    expect(getRowHandLabel(normalSeat, 'middle', true)).toBe('Pair of 10s');
+    expect(getRowHandLabel(normalSeat, 'bottom', true)).toBe('Ace High');
+
+    expect(getRowHandLabel(normalSeat, 'top', false)).toBeNull();
+
+    const foulSeat = makeSeat({ seatIndex: 2, isBangka: false, isFoul: true, openedAyos: sampleAyos });
+    expect(getRowHandLabel(foulSeat, 'top', true)).toBe('King High');
+
+    const surrenderedSeat = makeSeat({
+      seatIndex: 3,
+      isBangka: false,
+      roundStatus: 'SURRENDERED',
+      openedAyos: sampleAyos,
+    });
+    expect(getRowHandLabel(surrenderedSeat, 'top', true)).toBeNull();
+  });
+
+  it('renders tv-row-hand-label pills for all face-up seats when OPEN and hides them when CLOSED', () => {
+    const noop = () => {};
+    const openState = makeTvState('OPEN', []);
+    openState.seats = openState.seats.map((s) => ({ ...s, openedAyos: sampleAyos }));
+
+    const openHtml = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state: openState,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+    expect(openHtml).toContain('tv-row-hand-label');
+    expect(openHtml).toContain('>King High<');
+    expect(openHtml).toContain('>Pair of 10s<');
+    expect(openHtml).toContain('>Ace High<');
+
+    const closedState = makeTvState('CLOSED', []);
+    closedState.seats = closedState.seats.map((s) => ({ ...s, openedAyos: sampleAyos }));
+    const closedHtml = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state: closedState,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+    expect(closedHtml).not.toContain('tv-row-hand-label');
   });
 });

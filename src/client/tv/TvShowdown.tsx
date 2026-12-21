@@ -6,6 +6,11 @@ import type {
   TvViewState,
 } from '../../shared/types.js';
 import { PlayingCard } from '../components/PlayingCard.js';
+import {
+  evaluate3CardHand,
+  evaluate5CardHand,
+  formatConciseHandLabel,
+} from '../../engine/handEvaluator.js';
 
 export interface TvShowdownProps {
   state: TvViewState;
@@ -53,6 +58,24 @@ export function isSeatPusoyLoser(seat: PublicSeatView, state: TvViewState): bool
 
 export function isSeatPusoyWinner(seat: PublicSeatView, state: TvViewState): boolean {
   return getSeatPusoyStatus(seat, state) === 'win';
+}
+
+export function getRowHandLabel(
+  seat: PublicSeatView,
+  row: 'top' | 'middle' | 'bottom',
+  cardsOpened: boolean
+): string | null {
+  if (!cardsOpened || seat.roundStatus === 'SURRENDERED' || !seat.openedAyos) {
+    return null;
+  }
+  const cards = seat.openedAyos[row];
+  if (!cards) return null;
+  if (row === 'top') {
+    if (cards.length !== 3) return null;
+    return formatConciseHandLabel(evaluate3CardHand(cards));
+  }
+  if (cards.length !== 5) return null;
+  return formatConciseHandLabel(evaluate5CardHand(cards));
 }
 
 const renderRowCards = (cards: Card[] | undefined, count: number, opened: boolean) => {
@@ -157,6 +180,10 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
                   <div className="tv-showdown-cards">
                     {renderRowCards(seat.openedAyos?.top, 3, cardsOpened)}
                   </div>
+                  {(() => {
+                    const label = getRowHandLabel(seat, 'top', cardsOpened);
+                    return label ? <span className="tv-row-hand-label">{label}</span> : null;
+                  })()}
                 </div>
 
                 <div className={getRowClass(seat, 'middle')}>
@@ -164,6 +191,10 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
                   <div className="tv-showdown-cards">
                     {renderRowCards(seat.openedAyos?.middle, 5, cardsOpened)}
                   </div>
+                  {(() => {
+                    const label = getRowHandLabel(seat, 'middle', cardsOpened);
+                    return label ? <span className="tv-row-hand-label">{label}</span> : null;
+                  })()}
                 </div>
 
                 <div className={getRowClass(seat, 'bottom')}>
@@ -171,6 +202,10 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
                   <div className="tv-showdown-cards">
                     {renderRowCards(seat.openedAyos?.bottom, 5, cardsOpened)}
                   </div>
+                  {(() => {
+                    const label = getRowHandLabel(seat, 'bottom', cardsOpened);
+                    return label ? <span className="tv-row-hand-label">{label}</span> : null;
+                  })()}
                 </div>
               </div>
 
