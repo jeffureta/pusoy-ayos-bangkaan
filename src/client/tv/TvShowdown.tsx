@@ -19,7 +19,12 @@ export interface TvShowdownProps {
 
 const STAGES: ShowdownStage[] = ['TOP', 'MIDDLE', 'BOTTOM', 'SUMMARY'];
 
-function isRowRevealed(stage: ShowdownStage | null, row: 'top' | 'middle' | 'bottom'): boolean {
+export function isRowRevealed(
+  stage: ShowdownStage | null,
+  row: 'top' | 'middle' | 'bottom',
+  debugOpenHands = false
+): boolean {
+  if (debugOpenHands) return true;
   if (!stage) return true;
   if (stage === 'TOP') return row === 'top';
   if (stage === 'MIDDLE') return row === 'top' || row === 'middle';
@@ -51,7 +56,7 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
     state.roundResult?.matchups.find((m) => m.mananayaSeat === seat.seatIndex);
 
   const getRowClass = (seat: PublicSeatView, row: 'top' | 'middle' | 'bottom'): string => {
-    if (seat.isBangka || !isRowRevealed(stage, row)) return 'tv-showdown-row';
+    if (seat.isBangka || !isRowRevealed(stage, row, state.debugOpenHands)) return 'tv-showdown-row';
     const matchup = getMatchupForSeat(seat);
     const comp = matchup?.rows.find((r) => r.row === row);
     if (!comp || comp.winner === 'TIE') return 'tv-showdown-row';
@@ -120,21 +125,33 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
                 <div className={getRowClass(seat, 'top')}>
                   <span className="tv-row-label">Top (Taas)</span>
                   <div className="tv-showdown-cards">
-                    {renderRowCards(seat.revealedAyos?.top, 3, isRowRevealed(stage, 'top'))}
+                    {renderRowCards(
+                      seat.revealedAyos?.top,
+                      3,
+                      isRowRevealed(stage, 'top', state.debugOpenHands)
+                    )}
                   </div>
                 </div>
 
                 <div className={getRowClass(seat, 'middle')}>
                   <span className="tv-row-label">Middle (Gitna)</span>
                   <div className="tv-showdown-cards">
-                    {renderRowCards(seat.revealedAyos?.middle, 5, isRowRevealed(stage, 'middle'))}
+                    {renderRowCards(
+                      seat.revealedAyos?.middle,
+                      5,
+                      isRowRevealed(stage, 'middle', state.debugOpenHands)
+                    )}
                   </div>
                 </div>
 
                 <div className={getRowClass(seat, 'bottom')}>
                   <span className="tv-row-label">Bottom (Baba)</span>
                   <div className="tv-showdown-cards">
-                    {renderRowCards(seat.revealedAyos?.bottom, 5, isRowRevealed(stage, 'bottom'))}
+                    {renderRowCards(
+                      seat.revealedAyos?.bottom,
+                      5,
+                      isRowRevealed(stage, 'bottom', state.debugOpenHands)
+                    )}
                   </div>
                 </div>
               </div>

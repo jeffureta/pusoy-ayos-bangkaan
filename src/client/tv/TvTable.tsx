@@ -1,5 +1,5 @@
 import React from 'react';
-import type { PlayerRoundStatus, PublicSeatView, TvViewState } from '../../shared/types.js';
+import type { Ayos, PlayerRoundStatus, PublicSeatView, TvViewState } from '../../shared/types.js';
 import { PlayingCard } from '../components/PlayingCard.js';
 
 export interface TvTableProps {
@@ -32,6 +32,33 @@ const FaceDownStack: React.FC = () => (
     </div>
   </div>
 );
+
+const OpenHandStack: React.FC<{ ayos: Ayos }> = ({ ayos }) => (
+  <div className="tv-facedown-rows" aria-label="Revealed 3-5-5 card stack">
+    <div className="tv-facedown-row">
+      {ayos.top.map((card) => (
+        <PlayingCard key={card.id} card={card} size="xs" />
+      ))}
+    </div>
+    <div className="tv-facedown-row">
+      {ayos.middle.map((card) => (
+        <PlayingCard key={card.id} card={card} size="xs" />
+      ))}
+    </div>
+    <div className="tv-facedown-row">
+      {ayos.bottom.map((card) => (
+        <PlayingCard key={card.id} card={card} size="xs" />
+      ))}
+    </div>
+  </div>
+);
+
+const renderSeatCards = (seat: PublicSeatView, debugOpenHands: boolean) =>
+  debugOpenHands && seat.revealedAyos ? (
+    <OpenHandStack ayos={seat.revealedAyos} />
+  ) : (
+    <FaceDownStack />
+  );
 
 const renderSeatStatus = (seat: PublicSeatView) => {
   const meta = STATUS_META[seat.roundStatus] ?? STATUS_META.ARRANGING;
@@ -71,7 +98,7 @@ export const TvTable: React.FC<TvTableProps> = ({ state }) => {
             </div>
             {renderSeatStatus(bangkaSeat)}
           </div>
-          <FaceDownStack />
+          {renderSeatCards(bangkaSeat, state.debugOpenHands)}
         </div>
       </div>
 
@@ -101,7 +128,7 @@ export const TvTable: React.FC<TvTableProps> = ({ state }) => {
               <span className="tv-badge tv-badge-taya">Bet {seat.taya}</span>
             </div>
 
-            <FaceDownStack />
+            {renderSeatCards(seat, state.debugOpenHands)}
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>

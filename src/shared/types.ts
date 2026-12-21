@@ -151,6 +151,7 @@ export interface TvViewState {
   timerRemaining: number | null;
   seats: PublicSeatView[];
   roundResult: RoundResult | null;
+  debugOpenHands: boolean;
 }
 
 export interface PhoneViewState {
