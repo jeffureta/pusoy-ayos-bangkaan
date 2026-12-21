@@ -626,6 +626,8 @@
 }
 
 .tv-showdown-seat {
+  --pusoy-anim-duration: 2s;
+  position: relative;
   min-width: 0;
   background: rgba(7, 38, 29, 0.86);
   border: 2px solid var(--felt-border);
@@ -661,6 +663,62 @@
   }
 }
 
+@keyframes pusoyPulseGreen {
+  0%, 100% {
+    border-color: rgba(34, 197, 94, 0.65);
+    box-shadow:
+      0 0 12px rgba(34, 197, 94, 0.25),
+      inset 0 0 16px rgba(34, 197, 94, 0.1);
+    background-color: rgba(20, 83, 45, 0.22);
+  }
+  50% {
+    border-color: rgba(74, 222, 128, 1);
+    box-shadow:
+      0 0 32px rgba(34, 197, 94, 0.72),
+      0 0 60px rgba(22, 163, 74, 0.35),
+      inset 0 0 28px rgba(34, 197, 94, 0.28);
+    background-color: rgba(21, 128, 61, 0.34);
+  }
+}
+
+@keyframes pusoyRippleRed {
+  0% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  35% {
+    opacity: 0.75;
+    transform: scale(1.01);
+  }
+  65% {
+    opacity: 0;
+    transform: scale(1.06, 1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.06, 1.04);
+  }
+}
+
+@keyframes pusoyRippleGreen {
+  0% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  35% {
+    opacity: 0.75;
+    transform: scale(1.01);
+  }
+  65% {
+    opacity: 0;
+    transform: scale(1.06, 1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.06, 1.04);
+  }
+}
+
 @keyframes pusoyFloatText {
   0%, 100% {
     transform: translateY(0px) scale(1);
@@ -669,10 +727,25 @@
       0 0 18px rgba(220, 38, 38, 0.45);
   }
   50% {
-    transform: translateY(-10px) scale(1.06);
+    transform: translateY(-10px) scale(1.1);
     text-shadow:
       0 6px 18px rgba(239, 68, 68, 0.95),
       0 0 30px rgba(248, 113, 113, 0.75);
+  }
+}
+
+@keyframes pusoyFloatTextGreen {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+    text-shadow:
+      0 2px 10px rgba(34, 197, 94, 0.65),
+      0 0 18px rgba(22, 163, 74, 0.45);
+  }
+  50% {
+    transform: translateY(-10px) scale(1.1);
+    text-shadow:
+      0 6px 18px rgba(34, 197, 94, 0.95),
+      0 0 30px rgba(74, 222, 128, 0.75);
   }
 }
 
@@ -680,7 +753,35 @@
 .tv-showdown-seat.is-bangka.is-pusoy-loser {
   border-color: #ef4444;
   background-image: linear-gradient(160deg, rgba(220, 38, 38, 0.2) 0%, rgba(7, 38, 29, 0.9) 70%);
-  animation: pusoyPulseRed 2s ease-in-out infinite;
+  animation: pusoyPulseRed var(--pusoy-anim-duration) ease-in-out infinite;
+}
+
+.tv-showdown-seat.is-pusoy-winner,
+.tv-showdown-seat.is-bangka.is-pusoy-winner {
+  border-color: #22c55e;
+  background-image: linear-gradient(160deg, rgba(22, 163, 74, 0.22) 0%, rgba(7, 38, 29, 0.9) 70%);
+  animation: pusoyPulseGreen var(--pusoy-anim-duration) ease-in-out infinite;
+}
+
+.tv-showdown-seat.is-pusoy-loser::after,
+.tv-showdown-seat.is-pusoy-winner::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.tv-showdown-seat.is-pusoy-loser::after {
+  border: 2px solid rgba(248, 113, 113, 0.9);
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.65);
+  animation: pusoyRippleRed var(--pusoy-anim-duration) ease-in-out infinite;
+}
+
+.tv-showdown-seat.is-pusoy-winner::after {
+  border: 2px solid rgba(74, 222, 128, 0.9);
+  box-shadow: 0 0 24px rgba(34, 197, 94, 0.65);
+  animation: pusoyRippleGreen var(--pusoy-anim-duration) ease-in-out infinite;
 }
 
 .tv-pusoy-float-container {
@@ -699,13 +800,23 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #fecaca;
-  animation: pusoyFloatText 2.4s ease-in-out infinite;
+  animation: pusoyFloatText var(--pusoy-anim-duration) ease-in-out infinite;
+}
+
+.tv-pusoy-float-text.is-win {
+  color: #bbf7d0;
+  animation: pusoyFloatTextGreen var(--pusoy-anim-duration) ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tv-showdown-seat.is-pusoy-loser,
   .tv-showdown-seat.is-bangka.is-pusoy-loser,
-  .tv-pusoy-float-text {
+  .tv-showdown-seat.is-pusoy-winner,
+  .tv-showdown-seat.is-bangka.is-pusoy-winner,
+  .tv-showdown-seat.is-pusoy-loser::after,
+  .tv-showdown-seat.is-pusoy-winner::after,
+  .tv-pusoy-float-text,
+  .tv-pusoy-float-text.is-win {
     animation: none;
   }
 }

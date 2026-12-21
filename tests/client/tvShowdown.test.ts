@@ -13,6 +13,8 @@ import {
   TvShowdown,
   isRowRevealed,
   isSeatPusoyLoser,
+  isSeatPusoyWinner,
+  getSeatPusoyStatus,
 } from '../../src/client/tv/TvShowdown.js';
 
 function makeSeat(overrides: Partial<PublicSeatView> & { seatIndex: PublicSeatView['seatIndex'] }): PublicSeatView {
@@ -159,10 +161,119 @@ describe('TvShowdown isSeatPusoyLoser', () => {
       makeMatchup(2, 'BANGKA', 'SWEEP'),
       makeMatchup(3, null),
     ]);
+    // With default seatDeltas[0] === 0 (not positive), mixed Bangka resolves to loss
     expect(isSeatPusoyLoser(state.seats[0], state)).toBe(true);
     expect(isSeatPusoyLoser(state.seats[1], state)).toBe(false);
     expect(isSeatPusoyLoser(state.seats[2], state)).toBe(true);
     expect(isSeatPusoyLoser(state.seats[3], state)).toBe(false);
+  });
+});
+
+describe('TvShowdown getSeatPusoyStatus & isSeatPusoyWinner', () => {
+  it('returns null / false before SUMMARY stage', () => {
+    const matchups = [
+      makeMatchup(1, 'MANANAYA', 'SWEEP'),
+      makeMatchup(2, 'BANGKA', 'FOUL'),
+    ];
+    for (const stage of ['TOP', 'MIDDLE', 'BOTTOM'] as ShowdownStage[]) {
+      const state = makeTvState(stage, matchups);
+      expect(getSeatPusoyStatus(state.seats[0], state)).toBeNull();
+      expect(getSeatPusoyStatus(state.seats[1], state)).toBeNull();
+      expect(isSeatPusoyWinner(state.seats[0], state)).toBe(false);
+      expect(isSeatPusoyWinner(state.seats[1], state)).toBe(false);
+    }
+  });
+
+  it('identifies Mananaya seats that won via SWEEP, FOUL, or LUCK on SUMMARY', () => {
+    const state = makeTvState('SUMMARY', [
+      makeMatchup(1, 'MANANAYA', 'SWEEP'),
+      makeMatchup(2, 'MANANAYA', 'FOUL'),
+      makeMatchup(3, 'MANANAYA', 'LUCK'),
+    ]);
+    expect(getSeatPusoyStatus(state.seats[1], state)).toBe('win');
+    expect(getSeatPusoyStatus(state.seats[2], state)).toBe('win');
+    expect(getSeatPusoyStatus(state.seats[3], state)).toBe('win');
+    expect(isSeatPusoyWinner(state.seats[1], state)).toBe(true);
+    expect(getSeatPusoyStatus(state.seats[0], state)).toBe('loss');
+    expect(isSeatPusoyWinner(state.seats[0], state)).toBe(false);
+  });
+
+  it('identifies Bangka as win when Bangka only has Pusoy wins', () => {
+    const state = makeTvState('SUMMARY', [
+      makeMatchup(1, 'BANGKA', 'SWEEP'),
+      makeMatchup(2, null),
+      makeMatchup(3, null),
+    ]);
+    expect(getSeatPusoyStatus(state.seats[0], state)).toBe('win');
+    expect(isSeatPusoyWinner(state.seats[0], state)).toBe(true);
+    expect(isSeatPusoyLoser(state.seats[0], state)).toBe(false);
+  });
+
+  it('resolves mixed Bangka Pusoy win+loss using net roundDelta (> 0 => win, <= 0 => loss)', () => {
+    const matchups = [
+      makeMatchup(1, 'BANGKA', 'SWEEP'),
+      makeMatchup(2, 'MANANAYA', 'SWEEP'),
+      makeMatchup(3, null),
+    ];
+
+    const winState = makeTvState('SUMMARY', matchups);
+    winState.roundResult!.seatDeltas[0] = 20;
+    expect(getSeatPusoyStatus(winState.seats[0], winState)).toBe('win');
+    expect(isSeatPusoyWinner(winState.seats[0], winState)).toBe(true);
+    expect(isSeatPusoyLoser(winState.seats[0], winState)).toBe(false);
+
+    const zeroState = makeTvState('SUMMARY', matchups);
+    zeroState.roundResult!.seatDeltas[0] = 0;
+    expect(getSeatPusoyStatus(zeroState.seats[0], zeroState)).toBe('loss');
+    expect(isSeatPusoyLoser(zeroState.seats[0], zeroState)).toBe(true);
+
+    const lossState = makeTvState('SUMMARY', matchups);
+    lossState.roundResult!.seatDeltas[0] = -20;
+    expect(getSeatPusoyStatus(lossState.seats[0], lossState)).toBe('loss');
+    expect(isSeatPusoyLoser(lossState.seats[0], lossState)).toBe(true);
+  });
+});
+
+describe('TvShowdown Pusoy win markup & synced CSS contract', () => {
+  const noop = () => {};
+
+  it('renders is-pusoy-winner, green floating Pusoy text, and preserves PUSOY! (WIN) badge on SUMMARY', () => {
+    const state = makeTvState('SUMMARY', [
+      makeMatchup(1, 'MANANAYA', 'SWEEP'),
+      makeMatchup(2, null),
+      makeMatchup(3, null),
+    ]);
+    const html = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state,
+        onNextStage: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+    expect(html).toContain('is-pusoy-winner');
+    expect(html).toContain('tv-pusoy-float-text is-win');
+    expect(html).toContain('aria-label="Won via Pusoy"');
+    expect(html).toContain('PUSOY! (WIN)');
+    expect(html).toContain('>Pusoy<');
+  });
+
+  it('defines green pulse, synced outward ripples, shared duration token, and reduced-motion fallback', () => {
+    const css = readFileSync(resolve('src/client/styles/tv.css'), 'utf-8');
+    expect(css).toContain('--pusoy-anim-duration: 2s');
+    expect(css).toContain('@keyframes pusoyPulseRed');
+    expect(css).toContain('@keyframes pusoyPulseGreen');
+    expect(css).toContain('@keyframes pusoyRippleRed');
+    expect(css).toContain('@keyframes pusoyRippleGreen');
+    expect(css).toContain('@keyframes pusoyFloatText');
+    expect(css).toContain('@keyframes pusoyFloatTextGreen');
+    expect(css).toContain('.tv-showdown-seat.is-pusoy-winner');
+    expect(css).toContain('.tv-showdown-seat.is-pusoy-loser::after');
+    expect(css).toContain('.tv-showdown-seat.is-pusoy-winner::after');
+    expect(css).toContain('.tv-pusoy-float-text.is-win');
+    expect(css).toContain('prefers-reduced-motion');
   });
 });
 
