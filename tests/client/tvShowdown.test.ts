@@ -56,7 +56,6 @@ function makeMatchup(
     rows: [],
     pusoyWinner,
     pusoyReason,
-    luckDiff: 0,
     netMananayaPoints: pusoyWinner === 'MANANAYA' ? 40 : pusoyWinner === 'BANGKA' ? -40 : 0,
     netBangkaPoints: pusoyWinner === 'MANANAYA' ? -40 : pusoyWinner === 'BANGKA' ? 40 : 0,
   };
