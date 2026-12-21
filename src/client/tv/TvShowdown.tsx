@@ -99,6 +99,43 @@ export function isSeatTabla(seat: PublicSeatView, state: TvViewState): boolean {
   return matchup.netMananayaPoints === 0;
 }
 
+export function getBangkaPusoyWinLabel(state: TvViewState): string | null {
+  if (!state.roundResult) return null;
+  const pusoyedMatchups = state.roundResult.matchups.filter(
+    (m) => m.pusoyWinner === 'BANGKA'
+  );
+  if (pusoyedMatchups.length === 0) return null;
+
+  const mananayaSeats = state.seats.filter(
+    (s) => !(s.isBangka || s.seatIndex === state.bangkaSeat)
+  );
+  if (mananayaSeats.length > 0 && pusoyedMatchups.length === mananayaSeats.length) {
+    return 'Pusoy lahat';
+  }
+
+  const pusoyedSeatSet = new Set(pusoyedMatchups.map((m) => m.mananayaSeat));
+  const names = state.seats
+    .filter((s) => pusoyedSeatSet.has(s.seatIndex))
+    .map((s) => s.name);
+
+  if (names.length === 0) return null;
+  if (names.length === 1) return `Pusoy si ${names[0]}`;
+  return `Pusoy sina ${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`;
+}
+
+export function getSeatPlainWinLabel(
+  seat: PublicSeatView,
+  state: TvViewState
+): string | null {
+  const isOpen = state.phase === 'ROUND_SUMMARY' || state.showdownStage === 'OPEN';
+  if (!isOpen || !state.roundResult) return null;
+  if (getSeatPusoyStatus(seat, state) !== null) return null;
+
+  const delta = seat.roundDelta ?? state.roundResult.seatDeltas[seat.seatIndex] ?? 0;
+  if (delta > 0) return `Panalo ng ${delta}`;
+  return null;
+}
+
 export function getRowHandLabel(
   seat: PublicSeatView,
   row: 'top' | 'middle' | 'bottom',
@@ -166,6 +203,11 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
           const isBangka = seat.isBangka || seat.seatIndex === state.bangkaSeat;
           const pusoyStatus = getSeatPusoyStatus(seat, state);
           const isLuckWin = isSeatLuckWinner(seat, state);
+          const bangkaPusoyLabel =
+            isBangka && pusoyStatus === 'win' && !isLuckWin
+              ? getBangkaPusoyWinLabel(state)
+              : null;
+          const plainWinLabel = getSeatPlainWinLabel(seat, state);
           const isTabla = isSeatTabla(seat, state);
           const delta = seat.roundDelta ?? state.roundResult?.seatDeltas[seat.seatIndex] ?? 0;
 
@@ -206,17 +248,25 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
                     pusoyStatus === 'win'
                       ? isLuckWin
                         ? 'Won via Luck'
-                        : 'Won X2'
+                        : bangkaPusoyLabel ?? 'Won X2'
                       : 'Lost via Pusoy'
                   }
                 >
                   <span
                     className={`tv-pusoy-float-text ${
                       pusoyStatus === 'win' ? 'is-win' : 'is-loss'
-                    }`}
+                    }${bangkaPusoyLabel ? ' is-bangka-pusoy' : ''}`}
                   >
-                    {pusoyStatus === 'win' ? (isLuckWin ? 'Luck' : 'X2') : 'Pusoy'}
+                    {pusoyStatus === 'win'
+                      ? isLuckWin
+                        ? 'Luck'
+                        : bangkaPusoyLabel ?? 'X2'
+                      : 'Pusoy'}
                   </span>
+                </div>
+              ) : plainWinLabel ? (
+                <div className="tv-pusoy-float-container" aria-label={plainWinLabel}>
+                  <span className="tv-plain-win-text">{plainWinLabel}</span>
                 </div>
               ) : isTabla ? (
                 <div className="tv-pusoy-float-container" aria-label="Tabla (Tie)">

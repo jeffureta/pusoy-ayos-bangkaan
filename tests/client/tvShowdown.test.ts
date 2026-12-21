@@ -19,6 +19,8 @@ import {
   isSeatLuckWinner,
   isSeatLuckRow,
   getRowHandLabel,
+  getBangkaPusoyWinLabel,
+  getSeatPlainWinLabel,
 } from '../../src/client/tv/TvShowdown.js';
 
 function makeSeat(
@@ -321,6 +323,119 @@ describe('TvShowdown Luck win label & neon green snake-border highlight', () => 
   });
 });
 
+describe('TvShowdown Bangka Pusoy victim labels and plain Panalo ng [amount]', () => {
+  const noop = () => {};
+
+  it('renders "Pusoy si [Name]" when Bangka pusoys 1 Mananaya (Sweep/Foul)', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, 'BANGKA', 'SWEEP'),
+      makeMatchup(2, null),
+      makeMatchup(3, null),
+    ]);
+    state.seats[1].name = 'Bot Pedro';
+    state.roundResult!.seatDeltas = { 0: 40, 1: -40, 2: 0, 3: 0 };
+
+    expect(getBangkaPusoyWinLabel(state)).toBe('Pusoy si Bot Pedro');
+    const html = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+    expect(html).toContain('>Pusoy si Bot Pedro<');
+    expect(html).toContain('is-bangka-pusoy');
+    expect(html).not.toContain('>X2<');
+  });
+
+  it('renders "Pusoy sina [Name1] & [Name2]" when Bangka pusoys 2 of 3 Mananaya', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, 'BANGKA', 'SWEEP'),
+      makeMatchup(2, 'BANGKA', 'FOUL'),
+      makeMatchup(3, null),
+    ]);
+    state.seats[1].name = 'Bot Maria';
+    state.seats[2].name = 'Bot Pedro';
+    state.roundResult!.seatDeltas = { 0: 80, 1: -40, 2: -40, 3: 0 };
+
+    expect(getBangkaPusoyWinLabel(state)).toBe('Pusoy sina Bot Maria & Bot Pedro');
+    const html = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+    expect(html).toContain('>Pusoy sina Bot Maria &amp; Bot Pedro<');
+    expect(html).not.toContain('>X2<');
+  });
+
+  it('renders "Pusoy lahat" when Bangka pusoys all Mananaya at the table', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, 'BANGKA', 'SWEEP'),
+      makeMatchup(2, 'BANGKA', 'FOUL'),
+      makeMatchup(3, 'BANGKA', 'SWEEP'),
+    ]);
+    state.roundResult!.seatDeltas = { 0: 120, 1: -40, 2: -40, 3: -40 };
+
+    expect(getBangkaPusoyWinLabel(state)).toBe('Pusoy lahat');
+    const html = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+    expect(html).toContain('>Pusoy lahat<');
+    expect(html).not.toContain('>X2<');
+  });
+
+  it('renders plain-text "Panalo ng [amount]" with no animation for normal wins (Mananaya & Bangka)', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, null),
+      makeMatchup(2, null),
+      makeMatchup(3, null),
+    ]);
+    state.roundResult!.seatDeltas = { 0: 20, 1: 10, 2: -20, 3: -10 };
+
+    expect(getSeatPlainWinLabel(state.seats[0], state)).toBe('Panalo ng 20');
+    expect(getSeatPlainWinLabel(state.seats[1], state)).toBe('Panalo ng 10');
+    expect(getSeatPlainWinLabel(state.seats[2], state)).toBeNull();
+    expect(getSeatPlainWinLabel(state.seats[3], state)).toBeNull();
+
+    const html = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+    expect(html).toContain('tv-plain-win-text');
+    expect(html).toContain('>Panalo ng 20<');
+    expect(html).toContain('>Panalo ng 10<');
+    expect(html).not.toContain('Panalo ng -');
+  });
+
+  it('defines .tv-plain-win-text with animation: none and .is-bangka-pusoy in CSS', () => {
+    const css = readFileSync(resolve('src/client/styles/tv.css'), 'utf-8');
+    expect(css).toContain('.tv-plain-win-text');
+    expect(css).toContain('animation: none;');
+    expect(css).toContain('.tv-pusoy-float-text.is-bangka-pusoy');
+  });
+});
+
 describe('TvShowdown row hand labels', () => {
   const c = (rank: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14, suit: 'S' | 'H' | 'C' | 'D') => ({
     id: `${rank}${suit}`,
@@ -581,5 +696,118 @@ describe('TvShowdown Luck win label & neon green snake-border highlight', () => 
     expect(css).toContain('.luck-snake-edge');
     expect(css).toContain('#39ff14');
     expect(css).toContain('prefers-reduced-motion');
+  });
+});
+
+describe('TvShowdown Bangka Pusoy victim labels and plain Panalo ng [amount]', () => {
+  const noop = () => {};
+
+  it('renders "Pusoy si [Name]" when Bangka pusoys 1 Mananaya (Sweep/Foul)', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, 'BANGKA', 'SWEEP'),
+      makeMatchup(2, null),
+      makeMatchup(3, null),
+    ]);
+    state.seats[1].name = 'Bot Pedro';
+    state.roundResult!.seatDeltas = { 0: 40, 1: -40, 2: 0, 3: 0 };
+
+    expect(getBangkaPusoyWinLabel(state)).toBe('Pusoy si Bot Pedro');
+    const html = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+    expect(html).toContain('>Pusoy si Bot Pedro<');
+    expect(html).toContain('is-bangka-pusoy');
+    expect(html).not.toContain('>X2<');
+  });
+
+  it('renders "Pusoy sina [Name1] & [Name2]" when Bangka pusoys 2 of 3 Mananaya', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, 'BANGKA', 'SWEEP'),
+      makeMatchup(2, 'BANGKA', 'FOUL'),
+      makeMatchup(3, null),
+    ]);
+    state.seats[1].name = 'Bot Maria';
+    state.seats[2].name = 'Bot Pedro';
+    state.roundResult!.seatDeltas = { 0: 80, 1: -40, 2: -40, 3: 0 };
+
+    expect(getBangkaPusoyWinLabel(state)).toBe('Pusoy sina Bot Maria & Bot Pedro');
+    const html = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+    expect(html).toContain('>Pusoy sina Bot Maria &amp; Bot Pedro<');
+    expect(html).not.toContain('>X2<');
+  });
+
+  it('renders "Pusoy lahat" when Bangka pusoys all Mananaya at the table', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, 'BANGKA', 'SWEEP'),
+      makeMatchup(2, 'BANGKA', 'FOUL'),
+      makeMatchup(3, 'BANGKA', 'SWEEP'),
+    ]);
+    state.roundResult!.seatDeltas = { 0: 120, 1: -40, 2: -40, 3: -40 };
+
+    expect(getBangkaPusoyWinLabel(state)).toBe('Pusoy lahat');
+    const html = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+    expect(html).toContain('>Pusoy lahat<');
+    expect(html).not.toContain('>X2<');
+  });
+
+  it('renders plain-text "Panalo ng [amount]" with no animation for normal wins (Mananaya & Bangka)', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, null),
+      makeMatchup(2, null),
+      makeMatchup(3, null),
+    ]);
+    state.roundResult!.seatDeltas = { 0: 20, 1: 10, 2: -20, 3: -10 };
+
+    expect(getSeatPlainWinLabel(state.seats[0], state)).toBe('Panalo ng 20');
+    expect(getSeatPlainWinLabel(state.seats[1], state)).toBe('Panalo ng 10');
+    expect(getSeatPlainWinLabel(state.seats[2], state)).toBeNull();
+    expect(getSeatPlainWinLabel(state.seats[3], state)).toBeNull();
+
+    const html = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+    expect(html).toContain('tv-plain-win-text');
+    expect(html).toContain('>Panalo ng 20<');
+    expect(html).toContain('>Panalo ng 10<');
+    expect(html).not.toContain('Panalo ng -');
+  });
+
+  it('defines .tv-plain-win-text with animation: none and .is-bangka-pusoy in CSS', () => {
+    const css = readFileSync(resolve('src/client/styles/tv.css'), 'utf-8');
+    expect(css).toContain('.tv-plain-win-text');
+    expect(css).toContain('animation: none;');
+    expect(css).toContain('.tv-pusoy-float-text.is-bangka-pusoy');
   });
 });
