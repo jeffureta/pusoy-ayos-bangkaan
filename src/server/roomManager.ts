@@ -73,6 +73,7 @@ export class RoomManager {
   private timerRemaining: number | null = null;
   private roundResult: RoundResult | null = null;
   private deltasApplied = false;
+  private debugOpenHands = false;
 
   private seats: InternalSeat[];
   private arrangeInterval: ReturnType<typeof setInterval> | null = null;
@@ -167,6 +168,7 @@ export class RoomManager {
     openSeat.isBot = false;
     openSeat.isConnected = true;
     openSeat.roundStatus = 'WAITING';
+    this.debugOpenHands = false;
 
     this.notify();
     return { ok: true, playerId, token, seatIndex: openSeat.seatIndex };
@@ -248,6 +250,20 @@ export class RoomManager {
       return { ok: false, error: 'No bot at that seat' };
     }
     this.clearSeat(seat);
+    this.debugOpenHands = false;
+    this.notify();
+    return { ok: true };
+  }
+
+  private areAllSeatsBots(): boolean {
+    return this.seats.every((s) => s.occupied && s.isBot);
+  }
+
+  setDebugOpenHands(enabled: boolean): AckResult {
+    if (enabled && !this.areAllSeatsBots()) {
+      return { ok: false, error: 'Debug open hands requires 4 bots' };
+    }
+    this.debugOpenHands = enabled;
     this.notify();
     return { ok: true };
   }
@@ -261,6 +277,7 @@ export class RoomManager {
       return { ok: false, error: 'Seat is empty' };
     }
     this.clearSeat(seat);
+    this.debugOpenHands = false;
     this.notify();
     return { ok: true };
   }
@@ -328,6 +345,7 @@ export class RoomManager {
     this.showdownStage = null;
     this.roundResult = null;
     this.deltasApplied = false;
+    this.debugOpenHands = false;
 
     const hands = dealHands();
     for (let i = 0; i < 4; i++) {
@@ -561,6 +579,7 @@ export class RoomManager {
     this.timerRemaining = null;
     this.roundResult = null;
     this.deltasApplied = false;
+    this.debugOpenHands = false;
 
     for (const s of this.seats) {
       s.chips = 0;
@@ -578,7 +597,13 @@ export class RoomManager {
   }
 
   private toPublicSeat(seat: InternalSeat): PublicSeatView {
-    const revealCards = this.phase === 'SHOWDOWN' || this.phase === 'ROUND_SUMMARY';
+    const revealCards =
+      this.phase === 'SHOWDOWN' ||
+      this.phase === 'ROUND_SUMMARY' ||
+      (this.debugOpenHands &&
+        this.areAllSeatsBots() &&
+        this.phase === 'ARRANGING' &&
+        seat.roundStatus === 'LOCKED');
     return {
       seatIndex: seat.seatIndex,
       occupied: seat.occupied,
@@ -613,6 +638,7 @@ export class RoomManager {
         this.phase === 'SHOWDOWN' || this.phase === 'ROUND_SUMMARY'
           ? this.roundResult
           : null,
+      debugOpenHands: this.debugOpenHands,
     };
   }
 

@@ -12,11 +12,21 @@ export const TvApp: React.FC = () => {
     useGameSocket('tv');
   const [rulesOpen, setRulesOpen] = useState(false);
 
+  const allBots = Boolean(tvState && tvState.seats.every((s) => s.occupied && s.isBot));
+
   useEffect(() => {
     if (connected && socket && !tvState) {
       socket.emit('tv:create_or_join', {});
     }
   }, [connected, socket, tvState]);
+
+  useEffect(() => {
+    if (!tvState || !allBots || tvState.debugOpenHands) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('debug') === '1') {
+      emitAction('tv:set_debug_open_hands', { enabled: true });
+    }
+  }, [allBots, tvState?.debugOpenHands, tvState, emitAction]);
 
   return (
     <div className="tv-viewport">
@@ -38,6 +48,17 @@ export const TvApp: React.FC = () => {
         </div>
 
         <div className="tv-header-right">
+          {tvState && allBots && (
+            <button
+              type="button"
+              className={`tv-btn ${tvState.debugOpenHands ? 'tv-btn-gold' : ''}`}
+              onClick={() =>
+                emitAction('tv:set_debug_open_hands', { enabled: !tvState.debugOpenHands })
+              }
+            >
+              {tvState.debugOpenHands ? 'Debug: Open Hands ON' : 'Debug: Open Hands'}
+            </button>
+          )}
           <div className="tv-connection-pill">
             <span className={`tv-dot ${connected ? 'online' : 'offline'}`} />
             <span>{connected ? 'Live' : 'Connecting...'}</span>

@@ -42,6 +42,10 @@ export interface ClientToServerEvents {
     ack?: (res: AckResult) => void
   ) => void;
   'tv:reset_table': (ack?: (res: AckResult) => void) => void;
+  'tv:set_debug_open_hands': (
+    payload: { enabled: boolean },
+    ack?: (res: AckResult) => void
+  ) => void;
 
   'phone:join': (
     payload: { roomCode: string; name: string; token?: string },

@@ -370,4 +370,37 @@ describe('socketServer integration', () => {
     expect(phoneStates.length).toBeGreaterThan(statesBefore);
     expect(phoneStates[phoneStates.length - 1].phase).toBe('SHOWDOWN');
   });
+
+  it('handles tv:set_debug_open_hands with 4 bots and broadcasts debugOpenHands in tv:state', async () => {
+    const srv = await createGameServer({ port: 0, botDelayMs: 0 });
+    cleanups.push(() => srv.close());
+
+    const baseUrl = `http://127.0.0.1:${srv.port}`;
+    const tvSocket: TestSocket = ioc(baseUrl, { transports: ['websocket'] });
+    cleanups.push(async () => {
+      tvSocket.disconnect();
+    });
+    await new Promise<void>((res) => tvSocket.on('connect', () => res()));
+
+    let latestTv: TvViewState | null = null;
+    tvSocket.on('tv:state', (s) => {
+      latestTv = s;
+    });
+
+    await new Promise<{ ok: boolean }>((resolve) =>
+      tvSocket.emit('tv:create_or_join', {}, resolve)
+    );
+    for (let i = 0; i < 4; i++) {
+      await new Promise<{ ok: boolean }>((resolve) =>
+        tvSocket.emit('tv:add_bot', {}, resolve)
+      );
+    }
+
+    const enableRes = await new Promise<{ ok: boolean; error?: string }>((resolve) =>
+      tvSocket.emit('tv:set_debug_open_hands', { enabled: true }, resolve)
+    );
+    expect(enableRes.ok).toBe(true);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(latestTv!.debugOpenHands).toBe(true);
+  });
 });

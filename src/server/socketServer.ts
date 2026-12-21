@@ -328,6 +328,22 @@ export async function createGameServer(
       );
     });
 
+    socket.on('tv:set_debug_open_hands', (payload, ack) => {
+      const meta = socketMeta.get(socket.id);
+      void runSocketAction(
+        socket,
+        'tv:set_debug_open_hands',
+        meta?.roomCode,
+        payload,
+        ack,
+        () => {
+          const room = meta ? rooms.get(meta.roomCode) : undefined;
+          if (!room) return { ok: false, error: 'Room not found' };
+          return room.setDebugOpenHands(Boolean(payload?.enabled));
+        }
+      );
+    });
+
     socket.on('phone:join', (payload, ack) => {
       void runSocketAction(
         socket,

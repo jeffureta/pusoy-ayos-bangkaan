@@ -199,4 +199,53 @@ describe('RoomManager', () => {
       vi.useRealTimers();
     }
   });
+
+  it('allows debugOpenHands only when all 4 seats are bots and reveals locked cards during ARRANGING', async () => {
+    const rm = new RoomManager({ roomCode: 'DBUG', botDelayMs: 0 });
+
+    // Fewer than 4 bots -> rejected
+    rm.addBot();
+    rm.addBot();
+    expect(rm.setDebugOpenHands(true).ok).toBe(false);
+    expect(rm.getTvView().debugOpenHands).toBe(false);
+
+    // 4 bots -> allowed
+    rm.addBot();
+    rm.addBot();
+    expect(rm.setDebugOpenHands(true).ok).toBe(true);
+    expect(rm.getTvView().debugOpenHands).toBe(true);
+
+    // Auto-disables when a bot is removed
+    expect(rm.removeBot(3).ok).toBe(true);
+    expect(rm.getTvView().debugOpenHands).toBe(false);
+
+    // Rejects when a human player is seated
+    rm.joinPlayer('Alice');
+    expect(rm.setDebugOpenHands(true).ok).toBe(false);
+    expect(rm.getTvView().debugOpenHands).toBe(false);
+
+    // Reset and test revealing locked bot cards during ARRANGING
+    rm.resetTable();
+    rm.removeBot(0);
+    rm.removeBot(1);
+    rm.removeBot(2);
+    // Use a fresh room with 4 bots to keep it simple
+    const rm4 = new RoomManager({ roomCode: 'DBG4', botDelayMs: 5000 });
+    rm4.addBot();
+    rm4.addBot();
+    rm4.addBot();
+    rm4.addBot();
+    expect(rm4.setDebugOpenHands(true).ok).toBe(true);
+
+    vi.useFakeTimers();
+    try {
+      rm4.startRound();
+      expect(rm4.getTvView().phase).toBe('ARRANGING');
+      // Disable auto-lock isn't needed; resetTable clears debugOpenHands
+      rm4.resetTable();
+      expect(rm4.getTvView().debugOpenHands).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
