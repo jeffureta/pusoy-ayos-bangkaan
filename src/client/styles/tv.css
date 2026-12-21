@@ -900,6 +900,93 @@
   background: rgba(239, 68, 68, 0.1);
 }
 
+/* Neon Green Snake-Border Highlight for Winning Luck Rows */
+.tv-showdown-row.row-luck-neon {
+  position: relative;
+  overflow: hidden;
+  background: rgba(57, 255, 20, 0.12);
+  box-shadow:
+    0 0 12px rgba(57, 255, 20, 0.45),
+    inset 0 0 10px rgba(57, 255, 20, 0.18);
+}
+
+.luck-snake-edge {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.luck-snake-edge.edge-top {
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #39ff14);
+  animation: luckSnakeTop 2s linear infinite;
+}
+
+.luck-snake-edge.edge-right {
+  top: -100%;
+  right: 0;
+  width: 2px;
+  height: 100%;
+  background: linear-gradient(180deg, transparent, #39ff14);
+  animation: luckSnakeRight 2s linear infinite;
+  animation-delay: 0.5s;
+}
+
+.luck-snake-edge.edge-bottom {
+  bottom: 0;
+  right: -100%;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(270deg, transparent, #39ff14);
+  animation: luckSnakeBottom 2s linear infinite;
+  animation-delay: 1s;
+}
+
+.luck-snake-edge.edge-left {
+  bottom: -100%;
+  left: 0;
+  width: 2px;
+  height: 100%;
+  background: linear-gradient(360deg, transparent, #39ff14);
+  animation: luckSnakeLeft 2s linear infinite;
+  animation-delay: 1.5s;
+}
+
+@keyframes luckSnakeTop {
+  0% { left: -100%; }
+  50%, 100% { left: 100%; }
+}
+
+@keyframes luckSnakeRight {
+  0% { top: -100%; }
+  50%, 100% { top: 100%; }
+}
+
+@keyframes luckSnakeBottom {
+  0% { right: -100%; }
+  50%, 100% { right: 100%; }
+}
+
+@keyframes luckSnakeLeft {
+  0% { bottom: -100%; }
+  50%, 100% { bottom: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .luck-snake-edge {
+    animation: none;
+    display: none;
+  }
+
+  .tv-showdown-row.row-luck-neon {
+    border: 1px solid #39ff14;
+  }
+}
+
 .tv-showdown-cards {
   display: flex;
   align-items: center;

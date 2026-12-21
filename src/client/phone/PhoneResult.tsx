@@ -11,6 +11,16 @@ const ROW_NAMES: Record<'top' | 'middle' | 'bottom', string> = {
   bottom: 'Bottom (Baba)',
 };
 
+export function getMatchupMultiplierLabel(
+  m: MatchupResult,
+  isBangka: boolean
+): 'LUCK' | 'X2' | 'PUSOY' {
+  if (m.pusoyWinner === (isBangka ? 'BANGKA' : 'MANANAYA')) {
+    return m.pusoyReason === 'LUCK' ? 'LUCK' : 'X2';
+  }
+  return 'PUSOY';
+}
+
 export const PhoneResult: React.FC<PhoneResultProps> = ({ phoneState }) => {
   const { roundResult, seatIndex, isBangka, seats, chips, showdownStage } =
     phoneState;
@@ -133,7 +143,7 @@ export const PhoneResult: React.FC<PhoneResultProps> = ({ phoneState }) => {
                       : 'delta-neg'
                   }
                 >
-                  {m.pusoyWinner === (isBangka ? 'BANGKA' : 'MANANAYA') ? 'X2' : 'PUSOY'}
+                  {getMatchupMultiplierLabel(m, isBangka)}
                 </span>
               </div>
             )}

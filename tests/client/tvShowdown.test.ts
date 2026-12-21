@@ -16,6 +16,8 @@ import {
   isSeatPusoyWinner,
   isSeatTabla,
   getSeatPusoyStatus,
+  isSeatLuckWinner,
+  isSeatLuckRow,
   getRowHandLabel,
 } from '../../src/client/tv/TvShowdown.js';
 
@@ -208,6 +210,117 @@ describe('TvShowdown Open flow, X2 win text, and no golden Pusoy badge', () => {
   });
 });
 
+describe('TvShowdown Luck win label & neon green snake-border highlight', () => {
+  const noop = () => {};
+
+  it('renders "Luck" with aria-label="Won via Luck" and .is-win when Bangka wins via LUCK', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, 'BANGKA', 'LUCK'),
+      makeMatchup(2, 'BANGKA', 'LUCK'),
+      makeMatchup(3, 'BANGKA', 'LUCK'),
+    ]);
+    state.seats[0].luck = { top: 0, middle: 0, bottom: 2, total: 2, details: ['Bottom: Straight Flush'] };
+    state.seats[1].luck = { top: 0, middle: 0, bottom: 1, total: 1, details: ['Bottom: Four of a Kind'] };
+
+    expect(isSeatLuckWinner(state.seats[0], state)).toBe(true);
+    expect(isSeatLuckWinner(state.seats[1], state)).toBe(false);
+    expect(isSeatLuckRow(state.seats[0], 'bottom', state)).toBe(true);
+    expect(isSeatLuckRow(state.seats[0], 'middle', state)).toBe(false);
+    expect(isSeatLuckRow(state.seats[0], 'top', state)).toBe(false);
+    // Losing player's Luck row is NOT highlighted
+    expect(isSeatLuckRow(state.seats[1], 'bottom', state)).toBe(false);
+
+    const html = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+
+    expect(html).toContain('aria-label="Won via Luck"');
+    expect(html).toContain('>Luck<');
+    expect(html).not.toContain('>X2<');
+    expect(html).toContain('>Pusoy<');
+    expect(html).toContain('row-luck-neon');
+    const edgeMatches = html.match(/luck-snake-edge/g) ?? [];
+    expect(edgeMatches).toHaveLength(4);
+  });
+
+  it('renders "Luck" for a Mananaya winning via LUCK and highlights only their Luck row', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, 'MANANAYA', 'LUCK'),
+      makeMatchup(2, null),
+      makeMatchup(3, null),
+    ]);
+    state.seats[1].luck = { top: 0, middle: 2, bottom: 2, total: 4, details: ['Middle: 4K', 'Bottom: SF'] };
+    state.roundResult!.seatDeltas = { 0: -40, 1: 40, 2: 0, 3: 0 };
+
+    expect(isSeatLuckWinner(state.seats[1], state)).toBe(true);
+    expect(isSeatLuckRow(state.seats[1], 'middle', state)).toBe(true);
+    expect(isSeatLuckRow(state.seats[1], 'bottom', state)).toBe(true);
+    expect(isSeatLuckRow(state.seats[1], 'top', state)).toBe(false);
+
+    const html = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+    expect(html).toContain('aria-label="Won via Luck"');
+    expect(html).toContain('>Luck<');
+  });
+
+  it('keeps "X2" for SWEEP and FOUL wins', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, 'BANGKA', 'SWEEP'),
+      makeMatchup(2, 'MANANAYA', 'FOUL'),
+      makeMatchup(3, null),
+    ]);
+    state.roundResult!.seatDeltas = { 0: 0, 1: -40, 2: 40, 3: 0 };
+
+    expect(isSeatLuckWinner(state.seats[2], state)).toBe(false);
+    const html = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+    expect(html).toContain('aria-label="Won X2"');
+    expect(html).toContain('>X2<');
+    expect(html).not.toContain('row-luck-neon');
+  });
+
+  it('renders "Luck" for mixed Bangka win (LUCK + FOUL)', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, 'BANGKA', 'LUCK'),
+      makeMatchup(2, 'BANGKA', 'FOUL'),
+      makeMatchup(3, null),
+    ]);
+    state.roundResult!.seatDeltas = { 0: 80, 1: -40, 2: -40, 3: 0 };
+    expect(isSeatLuckWinner(state.seats[0], state)).toBe(true);
+  });
+
+  it('defines neon green snake-border CSS and prefers-reduced-motion override', () => {
+    const css = readFileSync(resolve('src/client/styles/tv.css'), 'utf-8');
+    expect(css).toContain('.tv-showdown-row.row-luck-neon');
+    expect(css).toContain('.luck-snake-edge');
+    expect(css).toContain('#39ff14');
+    expect(css).toContain('prefers-reduced-motion');
+  });
+});
+
 describe('TvShowdown row hand labels', () => {
   const c = (rank: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14, suit: 'S' | 'H' | 'C' | 'D') => ({
     id: `${rank}${suit}`,
@@ -356,6 +469,117 @@ describe('TvShowdown Tabla (tie) indicator', () => {
     expect(css).toContain('.tv-pusoy-float-text.is-tabla::after');
     expect(css).toContain('content: attr(data-text);');
     expect(css).toContain('transform: scaleY(-1);');
+    expect(css).toContain('prefers-reduced-motion');
+  });
+});
+
+describe('TvShowdown Luck win label & neon green snake-border highlight', () => {
+  const noop = () => {};
+
+  it('renders "Luck" with aria-label="Won via Luck" and .is-win when Bangka wins via LUCK', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, 'BANGKA', 'LUCK'),
+      makeMatchup(2, 'BANGKA', 'LUCK'),
+      makeMatchup(3, 'BANGKA', 'LUCK'),
+    ]);
+    state.seats[0].luck = { top: 0, middle: 0, bottom: 2, total: 2, details: ['Bottom: Straight Flush'] };
+    state.seats[1].luck = { top: 0, middle: 0, bottom: 1, total: 1, details: ['Bottom: Four of a Kind'] };
+
+    expect(isSeatLuckWinner(state.seats[0], state)).toBe(true);
+    expect(isSeatLuckWinner(state.seats[1], state)).toBe(false);
+    expect(isSeatLuckRow(state.seats[0], 'bottom', state)).toBe(true);
+    expect(isSeatLuckRow(state.seats[0], 'middle', state)).toBe(false);
+    expect(isSeatLuckRow(state.seats[0], 'top', state)).toBe(false);
+    // Losing player's Luck row is NOT highlighted
+    expect(isSeatLuckRow(state.seats[1], 'bottom', state)).toBe(false);
+
+    const html = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+
+    expect(html).toContain('aria-label="Won via Luck"');
+    expect(html).toContain('>Luck<');
+    expect(html).not.toContain('>X2<');
+    expect(html).toContain('>Pusoy<');
+    expect(html).toContain('row-luck-neon');
+    const edgeMatches = html.match(/luck-snake-edge/g) ?? [];
+    expect(edgeMatches).toHaveLength(4);
+  });
+
+  it('renders "Luck" for a Mananaya winning via LUCK and highlights only their Luck row', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, 'MANANAYA', 'LUCK'),
+      makeMatchup(2, null),
+      makeMatchup(3, null),
+    ]);
+    state.seats[1].luck = { top: 0, middle: 2, bottom: 2, total: 4, details: ['Middle: 4K', 'Bottom: SF'] };
+    state.roundResult!.seatDeltas = { 0: -40, 1: 40, 2: 0, 3: 0 };
+
+    expect(isSeatLuckWinner(state.seats[1], state)).toBe(true);
+    expect(isSeatLuckRow(state.seats[1], 'middle', state)).toBe(true);
+    expect(isSeatLuckRow(state.seats[1], 'bottom', state)).toBe(true);
+    expect(isSeatLuckRow(state.seats[1], 'top', state)).toBe(false);
+
+    const html = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+    expect(html).toContain('aria-label="Won via Luck"');
+    expect(html).toContain('>Luck<');
+  });
+
+  it('keeps "X2" for SWEEP and FOUL wins', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, 'BANGKA', 'SWEEP'),
+      makeMatchup(2, 'MANANAYA', 'FOUL'),
+      makeMatchup(3, null),
+    ]);
+    state.roundResult!.seatDeltas = { 0: 0, 1: -40, 2: 40, 3: 0 };
+
+    expect(isSeatLuckWinner(state.seats[2], state)).toBe(false);
+    const html = renderToStaticMarkup(
+      React.createElement(TvShowdown, {
+        state,
+        onOpen: noop,
+        onStartRound: noop,
+        onPassBangka: noop,
+        onOpenRules: noop,
+        onResetTable: noop,
+      })
+    );
+    expect(html).toContain('aria-label="Won X2"');
+    expect(html).toContain('>X2<');
+    expect(html).not.toContain('row-luck-neon');
+  });
+
+  it('renders "Luck" for mixed Bangka win (LUCK + FOUL)', () => {
+    const state = makeTvState('OPEN', [
+      makeMatchup(1, 'BANGKA', 'LUCK'),
+      makeMatchup(2, 'BANGKA', 'FOUL'),
+      makeMatchup(3, null),
+    ]);
+    state.roundResult!.seatDeltas = { 0: 80, 1: -40, 2: -40, 3: 0 };
+    expect(isSeatLuckWinner(state.seats[0], state)).toBe(true);
+  });
+
+  it('defines neon green snake-border CSS and prefers-reduced-motion override', () => {
+    const css = readFileSync(resolve('src/client/styles/tv.css'), 'utf-8');
+    expect(css).toContain('.tv-showdown-row.row-luck-neon');
+    expect(css).toContain('.luck-snake-edge');
+    expect(css).toContain('#39ff14');
     expect(css).toContain('prefers-reduced-motion');
   });
 });
