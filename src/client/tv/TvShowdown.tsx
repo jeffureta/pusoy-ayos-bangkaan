@@ -181,7 +181,7 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
             : `Revealing: ${stage}`}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div className="tv-showdown-actions">
           {!isSummary ? (
             <button type="button" className="tv-btn tv-btn-gold" onClick={onNextStage}>
               Next Reveal →

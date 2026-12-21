@@ -42,11 +42,13 @@ export const TvLobby: React.FC<TvLobbyProps> = ({
               </div>
             )}
           </div>
-          <div className="tv-room-code-box">
-            <span className="tv-room-code-caption">Room Code</span>
-            <span className="tv-room-code">{state.roomCode}</span>
+          <div className="tv-qr-info">
+            <div className="tv-room-code-box">
+              <span className="tv-room-code-caption">Room Code</span>
+              <span className="tv-room-code">{state.roomCode}</span>
+            </div>
+            <div className="tv-join-url">{state.joinUrl}</div>
           </div>
-          <div className="tv-join-url">{state.joinUrl}</div>
         </section>
 
         {/* 4 Seat Cards */}
