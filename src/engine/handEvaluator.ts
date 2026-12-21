@@ -168,6 +168,52 @@ export function evaluate5CardHand(cards: Card[]): EvaluatedHand {
   };
 }
 
+const FULL_RANK_NAMES: Record<Rank, string> = {
+  2: '2',
+  3: '3',
+  4: '4',
+  5: '5',
+  6: '6',
+  7: '7',
+  8: '8',
+  9: '9',
+  10: '10',
+  11: 'Jack',
+  12: 'Queen',
+  13: 'King',
+  14: 'Ace',
+};
+
+/** Returns a concise, UI-friendly label for an evaluated hand (e.g. "King High", "Pair of 10s", "Two Pair"). */
+export function formatConciseHandLabel(evaluated: EvaluatedHand): string {
+  switch (evaluated.category) {
+    case 'HIGH_CARD': {
+      const rank = evaluated.tiebreakers[0] as Rank;
+      return `${FULL_RANK_NAMES[rank]} High`;
+    }
+    case 'ONE_PAIR': {
+      const rank = evaluated.tiebreakers[0] as Rank;
+      return `Pair of ${RANK_LABELS[rank]}s`;
+    }
+    case 'TWO_PAIR':
+      return 'Two Pair';
+    case 'THREE_OF_A_KIND':
+      return 'Three of a Kind';
+    case 'STRAIGHT':
+      return 'Straight';
+    case 'FLUSH':
+      return 'Flush';
+    case 'FULL_HOUSE':
+      return 'Full House';
+    case 'FOUR_OF_A_KIND':
+      return 'Four of a Kind';
+    case 'STRAIGHT_FLUSH':
+      return 'Straight Flush';
+    case 'ROYAL_FLUSH':
+      return 'Royal Flush';
+  }
+}
+
 /** Compares two evaluated hands. Returns 1 if a > b, -1 if a < b, 0 if tied. */
 export function compareEvaluatedHands(a: EvaluatedHand, b: EvaluatedHand): number {
   if (a.categoryRank !== b.categoryRank) {

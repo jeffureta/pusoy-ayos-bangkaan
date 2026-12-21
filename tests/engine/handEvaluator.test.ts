@@ -3,6 +3,7 @@ import {
   compareEvaluatedHands,
   evaluate3CardHand,
   evaluate5CardHand,
+  formatConciseHandLabel,
   validateAyos,
 } from '../../src/engine/handEvaluator.js';
 import { DEFAULT_HOUSE_RULES } from '../../src/shared/constants.js';
@@ -107,6 +108,26 @@ describe('handEvaluator', () => {
       expect(foul.valid).toBe(false);
       expect(foul.isFoul).toBe(true);
       expect(foul.reason).toBeTruthy();
+    });
+  });
+
+  describe('formatConciseHandLabel', () => {
+    it('formats concise labels for all 3-card and 5-card hand categories', () => {
+      expect(formatConciseHandLabel(evaluate3CardHand([c(13, 'S'), c(6, 'C'), c(12, 'C')]))).toBe('King High');
+      expect(formatConciseHandLabel(evaluate3CardHand([c(14, 'S'), c(3, 'C'), c(2, 'C')]))).toBe('Ace High');
+      expect(formatConciseHandLabel(evaluate3CardHand([c(12, 'S'), c(9, 'C'), c(6, 'H')]))).toBe('Queen High');
+      expect(formatConciseHandLabel(evaluate3CardHand([c(11, 'D'), c(10, 'D'), c(7, 'H')]))).toBe('Jack High');
+      expect(formatConciseHandLabel(evaluate3CardHand([c(10, 'D'), c(9, 'C'), c(6, 'H')]))).toBe('10 High');
+      expect(formatConciseHandLabel(evaluate3CardHand([c(10, 'S'), c(10, 'H'), c(4, 'D')]))).toBe('Pair of 10s');
+      expect(formatConciseHandLabel(evaluate3CardHand([c(7, 'S'), c(7, 'H'), c(7, 'C')]))).toBe('Three of a Kind');
+
+      expect(formatConciseHandLabel(evaluate5CardHand([c(13, 'S'), c(13, 'H'), c(5, 'D'), c(5, 'C'), c(14, 'S')]))).toBe('Two Pair');
+      expect(formatConciseHandLabel(evaluate5CardHand([c(10, 'S'), c(11, 'S'), c(12, 'S'), c(13, 'S'), c(14, 'H')]))).toBe('Straight');
+      expect(formatConciseHandLabel(evaluate5CardHand([c(2, 'H'), c(5, 'H'), c(9, 'H'), c(12, 'H'), c(14, 'H')]))).toBe('Flush');
+      expect(formatConciseHandLabel(evaluate5CardHand([c(8, 'S'), c(8, 'H'), c(8, 'D'), c(4, 'C'), c(4, 'S')]))).toBe('Full House');
+      expect(formatConciseHandLabel(evaluate5CardHand([c(9, 'S'), c(9, 'H'), c(9, 'D'), c(9, 'C'), c(2, 'S')]))).toBe('Four of a Kind');
+      expect(formatConciseHandLabel(evaluate5CardHand([c(5, 'S'), c(6, 'S'), c(7, 'S'), c(8, 'S'), c(9, 'S')]))).toBe('Straight Flush');
+      expect(formatConciseHandLabel(evaluate5CardHand([c(10, 'S'), c(11, 'S'), c(12, 'S'), c(13, 'S'), c(14, 'S')]))).toBe('Royal Flush');
     });
   });
 });
