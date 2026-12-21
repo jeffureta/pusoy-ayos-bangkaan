@@ -201,7 +201,7 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
     return (
       <div className="phone-card" style={{ textAlign: 'center', padding: 24 }}>
         <span className={`role-badge ${phoneState.isBangka ? 'bangka' : 'mananaya'}`}>
-          {phoneState.isBangka ? '👑 BANGKA' : `MANANAYA • ${phoneState.taya}x`}
+          {phoneState.isBangka ? '👑 BANGKA' : `MANANAYA • Bet ${phoneState.taya}`}
         </span>
         <h2 style={{ margin: '8px 0 4px', fontSize: 20 }}>
           {phoneState.roundStatus === 'LOCKED' && 'Ayos Locked In!'}
@@ -223,7 +223,7 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
       <div className="phone-card" style={{ padding: 10, gap: 8 }}>
         <div className="arranger-header">
           <span className={`role-badge ${phoneState.isBangka ? 'bangka' : 'mananaya'}`}>
-            {phoneState.isBangka ? '👑 BANGKA' : `MANANAYA • ${phoneState.taya}x`}
+            {phoneState.isBangka ? '👑 BANGKA' : `MANANAYA • Bet ${phoneState.taya}`}
           </span>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -391,7 +391,7 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
           <div className="modal-panel">
             <h3 style={{ margin: 0 }}>Confirm Sukô (Surrender)</h3>
             <p style={{ margin: 0, fontSize: 14, color: 'var(--text-primary)' }}>
-              Surrender this hand and forfeit {phoneState.taya}u to the Bangka?
+              Surrender this hand and forfeit {phoneState.taya} to the Bangka?
             </p>
             <div className="action-bar">
               <button

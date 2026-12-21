@@ -68,7 +68,7 @@ export const PhoneResult: React.FC<PhoneResultProps> = ({ phoneState }) => {
           <div key={`${m.bangkaSeat}-${m.mananayaSeat}`} className="matchup-card">
             <div className="arranger-header">
               <div style={{ fontWeight: 700, fontSize: 14 }}>
-                vs {opponentName} ({m.taya}x)
+                vs {opponentName} (Bet {m.taya})
               </div>
               <div className={net >= 0 ? 'delta-pos' : 'delta-neg'}>
                 {net >= 0 ? `+${net}` : net}u
@@ -123,17 +123,17 @@ export const PhoneResult: React.FC<PhoneResultProps> = ({ phoneState }) => {
               </div>
             )}
 
-            {m.scoopWinner && (
+            {m.pusoyWinner && (
               <div className="matchup-row">
-                <span>Scoop Bonus</span>
+                <span>Pusoy (2x)</span>
                 <span
                   className={
-                    (isBangka ? m.scoopWinner === 'BANGKA' : m.scoopWinner === 'MANANAYA')
+                    (isBangka ? m.pusoyWinner === 'BANGKA' : m.pusoyWinner === 'MANANAYA')
                       ? 'delta-pos'
                       : 'delta-neg'
                   }
                 >
-                  {m.scoopWinner === (isBangka ? 'BANGKA' : 'MANANAYA') ? 'WON' : 'LOST'}
+                  {m.pusoyWinner === (isBangka ? 'BANGKA' : 'MANANAYA') ? 'WON' : 'LOST'}
                 </span>
               </div>
             )}

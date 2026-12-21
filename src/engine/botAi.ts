@@ -90,12 +90,12 @@ export function chooseBotAction(
   }
 
   if (!isBangka && rules.allowSurrender && bestBottomCategory === 0) {
-    return { action: 'SURRENDER', taya: 1 };
+    return { action: 'SURRENDER', taya: rules.betAmount };
   }
 
   return {
     action: 'LOCK_AYOS',
     ayos: bestAyos,
-    taya: bestBottomCategory >= 3 ? 2 : 1,
+    taya: rules.betAmount,
   };
 }

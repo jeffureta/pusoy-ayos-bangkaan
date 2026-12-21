@@ -1,4 +1,6 @@
 import React from 'react';
+import { calculateRowStakes } from '../../engine/scoring.js';
+import { BET_OPTIONS } from '../../shared/constants.js';
 import type { HouseRules, HouseRulesPreset } from '../../shared/types.js';
 
 export interface HouseRulesModalProps {
@@ -13,7 +15,7 @@ const PRESETS: { id: HouseRulesPreset; label: string; desc: string }[] = [
   {
     id: 'classic_bangkaan',
     label: 'Classic Bangkaan',
-    desc: 'Luck, Sukô, Scoop +3, 90s timer',
+    desc: 'Luck, Sukô, Pusoy (2x), 90s timer',
   },
   {
     id: 'base_rules',
@@ -79,30 +81,30 @@ export const HouseRulesModal: React.FC<HouseRulesModalProps> = ({
             />
           </label>
 
-          <div className="tv-rule-item">
-            <span>Scoop Bonus (Sapaw)</span>
-            <select
-              className="tv-rule-select"
-              value={rules.scoopBonusPoints}
-              onChange={(e) => onUpdateRules({ scoopBonusPoints: Number(e.target.value) })}
-            >
-              <option value={0}>Off (0)</option>
-              <option value={3}>+3 pts</option>
-              <option value={6}>+6 pts</option>
-            </select>
-          </div>
+          <label className="tv-rule-item">
+            <span>Pusoy (2x Sweep)</span>
+            <input
+              type="checkbox"
+              checked={rules.pusoyEnabled}
+              onChange={(e) => onUpdateRules({ pusoyEnabled: e.target.checked })}
+            />
+          </label>
 
           <div className="tv-rule-item">
-            <span>Base Stake (Taya)</span>
+            <span>Bet Amount (Taya)</span>
             <select
               className="tv-rule-select"
-              value={rules.baseStake}
-              onChange={(e) => onUpdateRules({ baseStake: Number(e.target.value) })}
+              value={rules.betAmount}
+              onChange={(e) => onUpdateRules({ betAmount: Number(e.target.value) })}
             >
-              <option value={1}>1 unit</option>
-              <option value={2}>2 units</option>
-              <option value={5}>5 units</option>
-              <option value={10}>10 units</option>
+              {BET_OPTIONS.map((amt) => {
+                const s = calculateRowStakes(amt);
+                return (
+                  <option key={amt} value={amt}>
+                    {amt} ({s.top} / {s.middle} / {s.bottom})
+                  </option>
+                );
+              })}
             </select>
           </div>
 

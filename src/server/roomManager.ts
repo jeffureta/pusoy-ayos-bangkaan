@@ -1,8 +1,10 @@
 import crypto from 'node:crypto';
 import {
+  BET_MAX,
+  BET_MIN,
+  BET_STEP,
   DEFAULT_HOUSE_RULES,
   HOUSE_RULES_PRESETS,
-  TAYA_MULTIPLIERS,
 } from '../shared/constants.js';
 import type {
   Ayos,
@@ -288,31 +290,26 @@ export class RoomManager {
     }
     let nextRules = { ...this.rules };
     if (payload.preset && HOUSE_RULES_PRESETS[payload.preset]) {
-      nextRules = { ...HOUSE_RULES_PRESETS[payload.preset] };
+      nextRules = { ...HOUSE_RULES_PRESETS[payload.preset], betAmount: this.rules.betAmount };
     }
     if (payload.rules) {
       nextRules = { ...nextRules, ...payload.rules };
     }
+    if (
+      typeof nextRules.betAmount !== 'number' ||
+      nextRules.betAmount < BET_MIN ||
+      nextRules.betAmount > BET_MAX ||
+      nextRules.betAmount % BET_STEP !== 0
+    ) {
+      return {
+        ok: false,
+        error: `Bet amount must be between ${BET_MIN} and ${BET_MAX} in increments of ${BET_STEP}`,
+      };
+    }
     this.rules = nextRules;
-    this.notify();
-    return { ok: true };
-  }
-
-  setTaya(seatIndex: SeatIndex, taya: number): AckResult {
-    if (this.phase !== 'ARRANGING') {
-      return { ok: false, error: 'Taya can only be set while arranging' };
+    for (const seat of this.seats) {
+      seat.taya = this.rules.betAmount;
     }
-    if (seatIndex === this.bangkaSeat) {
-      return { ok: false, error: 'Bangka does not set Taya' };
-    }
-    if (!TAYA_MULTIPLIERS.includes(taya)) {
-      return { ok: false, error: 'Invalid Taya multiplier' };
-    }
-    const seat = this.seats[seatIndex];
-    if (!seat || !seat.occupied) {
-      return { ok: false, error: 'Seat not occupied' };
-    }
-    seat.taya = taya;
     this.notify();
     return { ok: true };
   }
@@ -341,7 +338,7 @@ export class RoomManager {
       seat.luck = null;
       seat.roundDelta = 0;
       seat.roundStatus = 'ARRANGING';
-      seat.taya = seat.seatIndex === this.bangkaSeat ? 1 : seat.taya;
+      seat.taya = this.rules.betAmount;
     }
 
     if (this.rules.timerSeconds > 0) {
@@ -376,9 +373,7 @@ export class RoomManager {
           this.rules,
           seat.seatIndex === this.bangkaSeat
         );
-        if (seat.seatIndex !== this.bangkaSeat && TAYA_MULTIPLIERS.includes(action.taya)) {
-          seat.taya = action.taya;
-        }
+        seat.taya = this.rules.betAmount;
         if (action.action === 'SURRENDER') {
           this.surrender(seat.seatIndex);
         } else if (action.ayos) {

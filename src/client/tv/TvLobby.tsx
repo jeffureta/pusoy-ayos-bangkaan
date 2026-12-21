@@ -77,7 +77,7 @@ export const TvLobby: React.FC<TvLobbyProps> = ({
                     {seat.isBot && <span className="tv-badge tv-badge-bot">AI Bot</span>}
                     {isBangka && <span className="tv-badge tv-badge-gold">👑 Bangka</span>}
                     {seat.occupied && !isBangka && (
-                      <span className="tv-badge tv-badge-taya">{seat.taya}x Taya</span>
+                      <span className="tv-badge tv-badge-taya">Bet {seat.taya}</span>
                     )}
                   </div>
                 </div>
@@ -134,7 +134,7 @@ export const TvLobby: React.FC<TvLobbyProps> = ({
         <div className="tv-rules-summary">
           <span className="tv-rules-pill">{PRESET_LABELS[state.rules.preset]}</span>
           <span className="tv-rules-pill">
-            Scoop: {state.rules.scoopBonusPoints > 0 ? `+${state.rules.scoopBonusPoints}` : 'Off'}
+            Pusoy: {state.rules.pusoyEnabled ? '2x' : 'Off'} • Bet: {state.rules.betAmount}
           </span>
           <span className="tv-rules-pill">
             Luck: {state.rules.luckEnabled ? 'On' : 'Off'}

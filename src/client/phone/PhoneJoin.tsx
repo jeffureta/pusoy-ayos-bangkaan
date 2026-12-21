@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { TAYA_MULTIPLIERS } from '../../shared/constants.js';
 import type { PhoneViewState } from '../../shared/types.js';
 import { PLAYER_TOKEN_STORAGE_KEY, type GameSocket, type useGameSocket } from '../hooks/useGameSocket.js';
 
@@ -65,14 +64,6 @@ export const PhoneJoin: React.FC<PhoneJoinProps> = ({
         }
       }
     );
-  };
-
-  const handleSetTaya = (taya: number) => {
-    if (!socket || !socket.connected || busyAction) return;
-    setBusyAction(true);
-    emitAction('phone:set_taya', { taya }, () => {
-      setBusyAction(false);
-    });
   };
 
   const handlePassBangka = () => {
@@ -143,19 +134,9 @@ export const PhoneJoin: React.FC<PhoneJoinProps> = ({
 
       {!phoneState.isBangka && (
         <div>
-          <span className="phone-label">Taya Multiplier</span>
-          <div className="taya-picker">
-            {TAYA_MULTIPLIERS.map((mult) => (
-              <button
-                key={mult}
-                type="button"
-                className={`taya-chip ${phoneState.taya === mult ? 'active' : ''}`}
-                disabled={busyAction}
-                onClick={() => handleSetTaya(mult)}
-              >
-                {mult}x
-              </button>
-            ))}
+          <span className="phone-label">Table Bet (Set by Bangka)</span>
+          <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--accent-gold, #f5c842)' }}>
+            {phoneState.rules.betAmount}
           </div>
         </div>
       )}
