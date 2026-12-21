@@ -280,18 +280,18 @@ export async function createGameServer(
       );
     });
 
-    socket.on('tv:next_showdown_stage', (ack) => {
+    socket.on('tv:open_showdown', (ack) => {
       const meta = socketMeta.get(socket.id);
       void runSocketAction(
         socket,
-        'tv:next_showdown_stage',
+        'tv:open_showdown',
         meta?.roomCode,
         undefined,
         ack,
         () => {
           const room = meta ? rooms.get(meta.roomCode) : undefined;
           if (!room) return { ok: false, error: 'Room not found' };
-          return room.nextShowdownStage();
+          return room.openShowdown();
         }
       );
     });

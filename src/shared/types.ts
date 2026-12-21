@@ -80,11 +80,7 @@ export type GamePhase =
   | 'SHOWDOWN'
   | 'ROUND_SUMMARY';
 
-export type ShowdownStage =
-  | 'TOP'
-  | 'MIDDLE'
-  | 'BOTTOM'
-  | 'SUMMARY';
+export type ShowdownStage = 'CLOSED' | 'OPEN';
 
 export type PlayerRoundStatus =
   | 'WAITING'
@@ -133,7 +129,7 @@ export interface PublicSeatView {
   chips: number;
   taya: number;
   roundStatus: PlayerRoundStatus;
-  revealedAyos?: Ayos;
+  openedAyos?: Ayos;
   isFoul?: boolean;
   luck?: LuckBreakdown | null;
   roundDelta?: number;

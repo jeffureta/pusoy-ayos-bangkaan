@@ -36,7 +36,7 @@ export interface ClientToServerEvents {
     ack?: (res: AckResult) => void
   ) => void;
   'tv:start_round': (ack?: (res: AckResult) => void) => void;
-  'tv:next_showdown_stage': (ack?: (res: AckResult) => void) => void;
+  'tv:open_showdown': (ack?: (res: AckResult) => void) => void;
   'tv:pass_bangka': (
     payload: { targetSeat?: SeatIndex },
     ack?: (res: AckResult) => void

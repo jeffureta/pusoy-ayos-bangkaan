@@ -95,7 +95,7 @@ describe('socketServer integration', () => {
     // Verify TV receives NO cards during ARRANGING
     expect(latestTv!.phase).toBe('ARRANGING');
     for (const s of latestTv!.seats) {
-      expect(s.revealedAyos).toBeUndefined();
+      expect(s.openedAyos).toBeUndefined();
     }
 
     // 5. Phone submits Ayos
@@ -119,12 +119,12 @@ describe('socketServer integration', () => {
     await new Promise((r) => setTimeout(r, 30));
     expect(latestTv!.phase).toBe('SHOWDOWN');
 
-    // Step through showdown to ROUND_SUMMARY
-    for (let i = 0; i < 5 && latestTv!.phase === 'SHOWDOWN'; i++) {
-      await new Promise<{ ok: boolean }>((res) =>
-        tvSocket.emit('tv:next_showdown_stage', (r) => res(r))
-      );
-    }
+    // Open showdown to ROUND_SUMMARY
+    const openRes = await new Promise<{ ok: boolean }>((res) =>
+      tvSocket.emit('tv:open_showdown', (r) => res(r))
+    );
+    expect(openRes.ok).toBe(true);
+    await new Promise((r) => setTimeout(r, 30));
     expect(latestTv!.phase).toBe('ROUND_SUMMARY');
     const totalChips = latestTv!.seats.reduce((sum, s) => sum + s.chips, 0);
     expect(totalChips).toBe(0);

@@ -3,41 +3,30 @@ import type {
   Card,
   MatchupResult,
   PublicSeatView,
-  ShowdownStage,
   TvViewState,
 } from '../../shared/types.js';
 import { PlayingCard } from '../components/PlayingCard.js';
 
 export interface TvShowdownProps {
   state: TvViewState;
-  onNextStage: () => void;
+  onOpen: () => void;
   onStartRound: () => void;
   onPassBangka: () => void;
   onOpenRules: () => void;
   onResetTable: () => void;
 }
 
-const STAGES: ShowdownStage[] = ['TOP', 'MIDDLE', 'BOTTOM', 'SUMMARY'];
-
-export function isRowRevealed(
-  stage: ShowdownStage | null,
-  row: 'top' | 'middle' | 'bottom',
-  debugOpenHands = false
-): boolean {
-  if (debugOpenHands) return true;
-  if (!stage) return true;
-  if (stage === 'TOP') return row === 'top';
-  if (stage === 'MIDDLE') return row === 'top' || row === 'middle';
-  return true; // BOTTOM or SUMMARY
+export function isCardsOpened(state: TvViewState): boolean {
+  if (state.debugOpenHands) return true;
+  return state.phase === 'ROUND_SUMMARY' || state.showdownStage === 'OPEN';
 }
 
 export function getSeatPusoyStatus(
   seat: PublicSeatView,
   state: TvViewState
 ): 'win' | 'loss' | null {
-  const stage = state.showdownStage ?? (state.phase === 'ROUND_SUMMARY' ? 'SUMMARY' : 'TOP');
-  const isSummary = state.phase === 'ROUND_SUMMARY' || stage === 'SUMMARY';
-  if (!isSummary || !state.roundResult) return null;
+  const isOpen = state.phase === 'ROUND_SUMMARY' || state.showdownStage === 'OPEN';
+  if (!isOpen || !state.roundResult) return null;
 
   const isBangka = seat.isBangka || seat.seatIndex === state.bangkaSeat;
   if (isBangka) {
@@ -66,8 +55,8 @@ export function isSeatPusoyWinner(seat: PublicSeatView, state: TvViewState): boo
   return getSeatPusoyStatus(seat, state) === 'win';
 }
 
-const renderRowCards = (cards: Card[] | undefined, count: number, revealed: boolean) => {
-  if (!revealed || !cards) {
+const renderRowCards = (cards: Card[] | undefined, count: number, opened: boolean) => {
+  if (!opened || !cards) {
     return Array.from({ length: count }).map((_, idx) => (
       <PlayingCard key={idx} faceDown size="xs" />
     ));
@@ -77,21 +66,20 @@ const renderRowCards = (cards: Card[] | undefined, count: number, revealed: bool
 
 export const TvShowdown: React.FC<TvShowdownProps> = ({
   state,
-  onNextStage,
+  onOpen,
   onStartRound,
   onPassBangka,
   onOpenRules,
   onResetTable,
 }) => {
-  const stage = state.showdownStage ?? (state.phase === 'ROUND_SUMMARY' ? 'SUMMARY' : 'TOP');
-  const stageIdx = STAGES.indexOf(stage);
-  const isSummary = state.phase === 'ROUND_SUMMARY' || stage === 'SUMMARY';
+  const isOpen = state.phase === 'ROUND_SUMMARY' || state.showdownStage === 'OPEN';
+  const cardsOpened = isCardsOpened(state);
 
   const getMatchupForSeat = (seat: PublicSeatView): MatchupResult | undefined =>
     state.roundResult?.matchups.find((m) => m.mananayaSeat === seat.seatIndex);
 
   const getRowClass = (seat: PublicSeatView, row: 'top' | 'middle' | 'bottom'): string => {
-    if (seat.isBangka || !isRowRevealed(stage, row, state.debugOpenHands)) return 'tv-showdown-row';
+    if (seat.isBangka || !cardsOpened) return 'tv-showdown-row';
     const matchup = getMatchupForSeat(seat);
     const comp = matchup?.rows.find((r) => r.row === row);
     if (!comp || comp.winner === 'TIE') return 'tv-showdown-row';
@@ -100,30 +88,20 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
 
   return (
     <div className="tv-showdown-main">
-      {/* Stage Progress Bar */}
+      {/* Round Header */}
       <div className="tv-showdown-stage-bar">
-        <div className="tv-stage-steps">
-          {STAGES.map((s, idx) => (
-            <span
-              key={s}
-              className={`tv-stage-step ${
-                idx === stageIdx ? 'active' : idx < stageIdx ? 'done' : ''
-              }`}
-            >
-              {s}
-            </span>
-          ))}
-        </div>
+        <span style={{ fontWeight: 800, color: 'var(--text-muted)', letterSpacing: '0.06em', textTransform: 'uppercase', fontSize: '0.85rem' }}>
+          {isOpen ? 'Showdown Open' : 'Hands Locked'}
+        </span>
         <span style={{ fontWeight: 800, color: 'var(--gold)' }}>
           Round {state.roundNumber}
         </span>
       </div>
 
-      {/* 4-Seat Reveal Grid */}
+      {/* 4-Seat Showdown Grid */}
       <div className="tv-showdown-grid">
         {state.seats.map((seat) => {
           const isBangka = seat.isBangka || seat.seatIndex === state.bangkaSeat;
-          const matchup = !isBangka ? getMatchupForSeat(seat) : undefined;
           const pusoyStatus = getSeatPusoyStatus(seat, state);
           const delta = seat.roundDelta ?? state.roundResult?.seatDeltas[seat.seatIndex] ?? 0;
 
@@ -155,24 +133,19 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
                 {seat.roundStatus === 'SURRENDERED' && (
                   <span className="tv-callout tv-callout-suko">SUKÔ</span>
                 )}
-                {isSummary && matchup?.pusoyWinner && (
-                  <span className="tv-callout tv-callout-pusoy">
-                    PUSOY! ({matchup.pusoyWinner === 'MANANAYA' ? 'WIN' : 'BANGKA'})
-                  </span>
-                )}
               </div>
 
               {pusoyStatus !== null && (
                 <div
                   className="tv-pusoy-float-container"
-                  aria-label={pusoyStatus === 'win' ? 'Won via Pusoy' : 'Lost via Pusoy'}
+                  aria-label={pusoyStatus === 'win' ? 'Won X2' : 'Lost via Pusoy'}
                 >
                   <span
                     className={`tv-pusoy-float-text ${
                       pusoyStatus === 'win' ? 'is-win' : 'is-loss'
                     }`}
                   >
-                    Pusoy
+                    {pusoyStatus === 'win' ? 'X2' : 'Pusoy'}
                   </span>
                 </div>
               )}
@@ -182,33 +155,21 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
                 <div className={getRowClass(seat, 'top')}>
                   <span className="tv-row-label">Top (Taas)</span>
                   <div className="tv-showdown-cards">
-                    {renderRowCards(
-                      seat.revealedAyos?.top,
-                      3,
-                      isRowRevealed(stage, 'top', state.debugOpenHands)
-                    )}
+                    {renderRowCards(seat.openedAyos?.top, 3, cardsOpened)}
                   </div>
                 </div>
 
                 <div className={getRowClass(seat, 'middle')}>
                   <span className="tv-row-label">Middle (Gitna)</span>
                   <div className="tv-showdown-cards">
-                    {renderRowCards(
-                      seat.revealedAyos?.middle,
-                      5,
-                      isRowRevealed(stage, 'middle', state.debugOpenHands)
-                    )}
+                    {renderRowCards(seat.openedAyos?.middle, 5, cardsOpened)}
                   </div>
                 </div>
 
                 <div className={getRowClass(seat, 'bottom')}>
                   <span className="tv-row-label">Bottom (Baba)</span>
                   <div className="tv-showdown-cards">
-                    {renderRowCards(
-                      seat.revealedAyos?.bottom,
-                      5,
-                      isRowRevealed(stage, 'bottom', state.debugOpenHands)
-                    )}
+                    {renderRowCards(seat.openedAyos?.bottom, 5, cardsOpened)}
                   </div>
                 </div>
               </div>
@@ -226,7 +187,7 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
                 <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 700 }}>
                   Total: {seat.chips >= 0 ? `+${seat.chips}` : seat.chips}
                 </span>
-                {isSummary && (
+                {isOpen && (
                   <span
                     className={`tv-delta-pill ${
                       delta >= 0 ? 'tv-delta-pos' : 'tv-delta-neg'
@@ -244,15 +205,15 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
       {/* Host Controls Footer */}
       <footer className="tv-showdown-footer">
         <div style={{ fontSize: '0.95rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-          {isSummary
+          {isOpen
             ? 'Round complete — review scores or deal the next round.'
-            : `Revealing: ${stage}`}
+            : 'All hands ready — press Open to show cards.'}
         </div>
 
         <div className="tv-showdown-actions">
-          {!isSummary ? (
-            <button type="button" className="tv-btn tv-btn-gold" onClick={onNextStage}>
-              Next Reveal →
+          {!isOpen ? (
+            <button type="button" className="tv-btn tv-btn-gold" onClick={onOpen}>
+              Open
             </button>
           ) : (
             <>

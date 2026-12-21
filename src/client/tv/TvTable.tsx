@@ -34,7 +34,7 @@ const FaceDownStack: React.FC = () => (
 );
 
 const OpenHandStack: React.FC<{ ayos: Ayos }> = ({ ayos }) => (
-  <div className="tv-facedown-rows" aria-label="Revealed 3-5-5 card stack">
+  <div className="tv-facedown-rows" aria-label="Opened 3-5-5 card stack">
     <div className="tv-facedown-row">
       {ayos.top.map((card) => (
         <PlayingCard key={card.id} card={card} size="xs" />
@@ -54,8 +54,8 @@ const OpenHandStack: React.FC<{ ayos: Ayos }> = ({ ayos }) => (
 );
 
 const renderSeatCards = (seat: PublicSeatView, debugOpenHands: boolean) =>
-  debugOpenHands && seat.revealedAyos ? (
-    <OpenHandStack ayos={seat.revealedAyos} />
+  debugOpenHands && seat.openedAyos ? (
+    <OpenHandStack ayos={seat.openedAyos} />
   ) : (
     <FaceDownStack />
   );
