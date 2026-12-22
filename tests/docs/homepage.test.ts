@@ -37,7 +37,7 @@ describe('GitHub Pages Homepage (docs/)', () => {
       const html = readFileSync(indexPath, 'utf-8');
       expect(html).toContain('id="showcase"');
       expect(html).toContain('assets/tv-showcase.png');
-      expect(html).toContain('assets/mobile-showcase.png');
+      expect(html).toContain('assets/mobile-showcase.jpg');
       expect(html).toContain('data-media-fallback');
     });
 
