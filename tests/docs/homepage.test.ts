@@ -33,21 +33,44 @@ describe('GitHub Pages Homepage (docs/)', () => {
       expect(html).toContain('href="#quickstart"');
     });
 
-    it('includes TV and Mobile media showcase slots wired to assets/', () => {
+    it('uses generalized TV / screen phrasing without Apple TV lock-in', () => {
+      const html = readFileSync(indexPath, 'utf-8');
+      expect(html).not.toContain('Apple TV');
+      expect(html).toContain('Shared TV / Screen + Mobile Phones');
+      expect(html).toContain(
+        'A local Wi-Fi 4-player pusoy ayos game. Cast the shared table to your TV and let every player arrange their 13 cards privately on their phone.'
+      );
+    });
+
+    it('includes TV and Mobile media showcase slots wired to assets/ with updated copy', () => {
       const html = readFileSync(indexPath, 'utf-8');
       expect(html).toContain('id="showcase"');
       expect(html).toContain('assets/tv-showcase.png');
       expect(html).toContain('assets/mobile-showcase.jpg');
       expect(html).toContain('data-media-fallback');
+      expect(html).not.toContain('Drop your screenshots');
+      expect(html).toContain(
+        'Displays the Bangkero, 3 players, live QR code to join, round scoring, and animations.'
+      );
     });
 
-    it('includes a 3-step quickstart with copy buttons', () => {
+    it('uses natural uncropped screenshot framing in styles.css', () => {
+      const css = readFileSync(stylesPath, 'utf-8');
+      expect(css).toContain('object-fit: contain');
+      expect(css).not.toContain('object-fit: cover');
+      expect(css).not.toContain('dashed rgba(245, 197, 66, 0.35)');
+    });
+
+    it('includes an AI-agent-friendly quickstart with collapsible manual setup', () => {
       const html = readFileSync(indexPath, 'utf-8');
       expect(html).toContain('id="quickstart"');
+      expect(html).toContain('id="agent-prompt"');
+      expect(html).toContain('data-copy-target="agent-prompt"');
+      expect(html).toContain('<details');
+      expect(html).toContain('git clone');
       expect(html).toContain('npm install');
       expect(html).toContain('npm run build &amp;&amp; npm start');
       expect(html).toContain('http://localhost:3000/tv');
-      expect(html).toContain('data-copy-target=');
     });
 
     it('includes the Filipino Bangkaan House Rules table with all 8 core terms', () => {
