@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pusoy Ayos Bangkaan — Local Wi-Fi Party Game</title>
-  <meta name="description" content="A local Wi-Fi Pusoy Ayos Bangkaan (Filipino 4-player 1-vs-3 Chinese Poker) party game built for Apple TV AirPlay and mobile phones.">
+  <meta name="description" content="A local Wi-Fi 4-player pusoy ayos game. Cast the shared table to your TV and let every player arrange their 13 cards privately on their phone.">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -26,11 +26,10 @@
   <main id="top">
     <section class="hero">
       <div class="container hero-inner">
-        <p class="eyebrow">Apple TV AirPlay + Mobile Phones</p>
+        <p class="eyebrow">Shared TV / Screen + Mobile Phones</p>
         <h1 class="hero-title">Pusoy Ayos Bangkaan</h1>
         <p class="hero-subtitle">
-          A local Wi-Fi Filipino 4-player <strong>1-vs-3 Chinese Poker</strong> party game.
-          Cast the shared table to your TV and let every player arrange their 13 cards privately on their phone.
+          A local Wi-Fi 4-player pusoy ayos game. Cast the shared table to your TV and let every player arrange their 13 cards privately on their phone.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#quickstart">Get Started</a>
@@ -43,30 +42,30 @@
       <div class="container">
         <div class="section-header">
           <h2>Shared TV &amp; Private Mobile Views</h2>
-          <p>Drop your screenshots or screen recordings into <code>docs/assets/</code> to showcase live gameplay.</p>
+          <p>A shared table for everyone to watch, plus private mobile hands for each player.</p>
         </div>
 
         <div class="showcase-grid">
           <figure class="device-card device-tv">
-            <div class="device-frame aspect-16-9" data-media-container>
+            <div class="device-frame" data-media-container>
               <img
                 src="assets/tv-showcase.png"
-                alt="Pusoy Ayos Bangkaan shared Apple TV view showing the Bangkero, players, QR code, and scoring"
+                alt="Pusoy Ayos Bangkaan shared TV view showing the Bangkero, players, QR code, and scoring"
                 data-media-asset
                 loading="lazy"
               >
               <div class="media-placeholder" data-media-fallback hidden>
-                <span class="placeholder-badge">16:9 TV Showcase</span>
-                <p>Add <code>docs/assets/tv-showcase.png</code> (or <code>.mp4</code>) to display the live <strong>/tv</strong> AirPlay view.</p>
+                <span class="placeholder-badge">TV Showcase</span>
+                <p>Add <code>docs/assets/tv-showcase.png</code> to display the live <strong>/tv</strong> view.</p>
               </div>
             </div>
             <figcaption>
-              <strong>Shared TV View (<code>/tv</code>)</strong> — Displays the Bangkero, 3 players, live QR code to join, round scoring, and dramatic Sunog / Sapaw animations.
+              <strong>Shared TV View (<code>/tv</code>)</strong> — Displays the Bangkero, 3 players, live QR code to join, round scoring, and animations.
             </figcaption>
           </figure>
 
           <figure class="device-card device-phone">
-            <div class="device-frame aspect-9-16" data-media-container>
+            <div class="device-frame" data-media-container>
               <img
                 src="assets/mobile-showcase.jpg"
                 alt="Pusoy Ayos Bangkaan mobile phone controller showing private 13-card arrangement"
@@ -74,8 +73,8 @@
                 loading="lazy"
               >
               <div class="media-placeholder" data-media-fallback hidden>
-                <span class="placeholder-badge">9:16 Mobile Showcase</span>
-                <p>Add <code>docs/assets/mobile-showcase.png</code> (or <code>.mp4</code>) to display the private <strong>/play</strong> controller.</p>
+                <span class="placeholder-badge">Mobile Showcase</span>
+                <p>Add <code>docs/assets/mobile-showcase.jpg</code> to display the private <strong>/play</strong> controller.</p>
               </div>
             </div>
             <figcaption>
@@ -89,41 +88,67 @@
     <section id="quickstart" class="section section-alt">
       <div class="container">
         <div class="section-header">
-          <h2>3-Step Quickstart</h2>
-          <p>Run the server on your Mac, cast the table to your TV, and join from up to 4 phones.</p>
+          <h2>Quickstart</h2>
+          <p>Let your AI coding agent set everything up in one step — or expand the manual commands below.</p>
         </div>
 
-        <ol class="steps-grid">
-          <li class="step-card">
-            <div class="step-number">1</div>
-            <h3>Install &amp; Start</h3>
-            <p>Install dependencies, build the client and server, and launch on your local network.</p>
-            <div class="code-block">
-              <pre><code id="cmd-install">npm install</code></pre>
-              <button class="copy-btn" type="button" data-copy-target="cmd-install" aria-label="Copy npm install command">Copy</button>
-            </div>
-            <div class="code-block">
-              <pre><code id="cmd-start">npm run build &amp;&amp; npm start</code></pre>
-              <button class="copy-btn" type="button" data-copy-target="cmd-start" aria-label="Copy build and start command">Copy</button>
-            </div>
-          </li>
+        <div class="agent-card">
+          <div class="agent-card-header">
+            <span class="agent-badge">Recommended · AI Agent Setup</span>
+            <h3>Ask Your AI Agent</h3>
+            <p>Paste this prompt into Antigravity, Claude Code, Cursor, or Gemini CLI. It will clone the repo, install dependencies, build, start the server, and open the TV view for you.</p>
+          </div>
+          <div class="agent-prompt-box">
+            <pre><code id="agent-prompt">Clone https://github.com/jeffureta/pusoy-ayos-bangkaan.git, run npm install, run npm run build && npm start, and open http://localhost:3000/tv in my browser.</code></pre>
+            <button class="copy-btn copy-btn-gold" type="button" data-copy-target="agent-prompt" aria-label="Copy AI agent setup prompt">Copy Prompt</button>
+          </div>
+          <p class="agent-footnote">Then cast or connect to any TV, monitor, or projector via HDMI, AirPlay, or Chromecast, and have up to 4 friends scan the QR code on the same local Wi-Fi.</p>
+        </div>
 
-          <li class="step-card">
-            <div class="step-number">2</div>
-            <h3>Screen Share to Apple TV</h3>
-            <p>Open the TV view on your Mac and AirPlay or screen-share it to your Apple TV.</p>
-            <div class="code-block">
-              <pre><code id="cmd-tv-url">http://localhost:3000/tv</code></pre>
-              <button class="copy-btn" type="button" data-copy-target="cmd-tv-url" aria-label="Copy TV URL">Copy</button>
-            </div>
-          </li>
+        <details class="manual-setup">
+          <summary>Manual Setup (4 steps)</summary>
+          <ol class="steps-grid manual-steps-grid">
+            <li class="step-card">
+              <div class="step-number">1</div>
+              <h3>Clone the Repo</h3>
+              <p>Download the project to your computer.</p>
+              <div class="code-block">
+                <pre><code id="cmd-clone">git clone https://github.com/jeffureta/pusoy-ayos-bangkaan.git</code></pre>
+                <button class="copy-btn" type="button" data-copy-target="cmd-clone" aria-label="Copy git clone command">Copy</button>
+              </div>
+            </li>
 
-          <li class="step-card">
-            <div class="step-number">3</div>
-            <h3>Friends Join on Wi-Fi</h3>
-            <p>Have up to 4 players scan the QR code displayed on the TV using their phones on the same local Wi-Fi.</p>
-          </li>
-        </ol>
+            <li class="step-card">
+              <div class="step-number">2</div>
+              <h3>Install &amp; Start</h3>
+              <p>Install dependencies, build the client and server, and launch on your local network.</p>
+              <div class="code-block">
+                <pre><code id="cmd-install">npm install</code></pre>
+                <button class="copy-btn" type="button" data-copy-target="cmd-install" aria-label="Copy npm install command">Copy</button>
+              </div>
+              <div class="code-block">
+                <pre><code id="cmd-start">npm run build &amp;&amp; npm start</code></pre>
+                <button class="copy-btn" type="button" data-copy-target="cmd-start" aria-label="Copy build and start command">Copy</button>
+              </div>
+            </li>
+
+            <li class="step-card">
+              <div class="step-number">3</div>
+              <h3>Open the TV View</h3>
+              <p>Open on your screen, then cast or connect to any TV, monitor, or projector via HDMI, AirPlay, or Chromecast.</p>
+              <div class="code-block">
+                <pre><code id="cmd-tv-url">http://localhost:3000/tv</code></pre>
+                <button class="copy-btn" type="button" data-copy-target="cmd-tv-url" aria-label="Copy TV URL">Copy</button>
+              </div>
+            </li>
+
+            <li class="step-card">
+              <div class="step-number">4</div>
+              <h3>Friends Join on Wi-Fi</h3>
+              <p>Have up to 4 players scan the QR code displayed on the TV using their phones on the same local Wi-Fi.</p>
+            </li>
+          </ol>
+        </details>
       </div>
     </section>
 
@@ -184,7 +209,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p>Pusoy Ayos Bangkaan — Built for Apple TV AirPlay &amp; local Wi-Fi game nights.</p>
+      <p>Pusoy Ayos Bangkaan — Built for shared TV / screen play &amp; local Wi-Fi game nights.</p>
       <div class="footer-links">
         <a href="https://github.com/jeffureta/pusoy-ayos-bangkaan" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
         <a href="ubiquitous-language.md">Ubiquitous Language</a>
