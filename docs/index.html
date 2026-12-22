@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pusoy Ayos Bangkaan — Local Wi-Fi Party Game</title>
+  <meta name="description" content="A local Wi-Fi Pusoy Ayos Bangkaan (Filipino 4-player 1-vs-3 Chinese Poker) party game built for Apple TV AirPlay and mobile phones.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav-inner" aria-label="Primary navigation">
+      <a class="brand" href="#top">
+        <span class="brand-suit" aria-hidden="true">♠</span>
+        <span class="brand-name">Pusoy Ayos Bangkaan</span>
+      </a>
+      <div class="nav-links">
+        <a href="#showcase">Showcase</a>
+        <a href="#quickstart">Quickstart</a>
+        <a href="#rules">House Rules</a>
+        <a class="btn btn-sm btn-outline" href="https://github.com/jeffureta/pusoy-ayos-bangkaan" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-inner">
+        <p class="eyebrow">Apple TV AirPlay + Mobile Phones</p>
+        <h1 class="hero-title">Pusoy Ayos Bangkaan</h1>
+        <p class="hero-subtitle">
+          A local Wi-Fi Filipino 4-player <strong>1-vs-3 Chinese Poker</strong> party game.
+          Cast the shared table to your TV and let every player arrange their 13 cards privately on their phone.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#quickstart">Get Started</a>
+          <a class="btn btn-secondary" href="https://github.com/jeffureta/pusoy-ayos-bangkaan" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="showcase" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2>Shared TV &amp; Private Mobile Views</h2>
+          <p>Drop your screenshots or screen recordings into <code>docs/assets/</code> to showcase live gameplay.</p>
+        </div>
+
+        <div class="showcase-grid">
+          <figure class="device-card device-tv">
+            <div class="device-frame aspect-16-9" data-media-container>
+              <img
+                src="assets/tv-showcase.png"
+                alt="Pusoy Ayos Bangkaan shared Apple TV view showing the Bangkero, players, QR code, and scoring"
+                data-media-asset
+                loading="lazy"
+              >
+              <div class="media-placeholder" data-media-fallback hidden>
+                <span class="placeholder-badge">16:9 TV Showcase</span>
+                <p>Add <code>docs/assets/tv-showcase.png</code> (or <code>.mp4</code>) to display the live <strong>/tv</strong> AirPlay view.</p>
+              </div>
+            </div>
+            <figcaption>
+              <strong>Shared TV View (<code>/tv</code>)</strong> — Displays the Bangkero, 3 players, live QR code to join, round scoring, and dramatic Sunog / Sapaw animations.
+            </figcaption>
+          </figure>
+
+          <figure class="device-card device-phone">
+            <div class="device-frame aspect-9-16" data-media-container>
+              <img
+                src="assets/mobile-showcase.png"
+                alt="Pusoy Ayos Bangkaan mobile phone controller showing private 13-card arrangement"
+                data-media-asset
+                loading="lazy"
+              >
+              <div class="media-placeholder" data-media-fallback hidden>
+                <span class="placeholder-badge">9:16 Mobile Showcase</span>
+                <p>Add <code>docs/assets/mobile-showcase.png</code> (or <code>.mp4</code>) to display the private <strong>/play</strong> controller.</p>
+              </div>
+            </div>
+            <figcaption>
+              <strong>Private Mobile Controller (<code>/play</code>)</strong> — Scan the QR code over local Wi-Fi to arrange Front (3), Middle (5), and Back (5) hands privately.
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="quickstart" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <h2>3-Step Quickstart</h2>
+          <p>Run the server on your Mac, cast the table to your TV, and join from up to 4 phones.</p>
+        </div>
+
+        <ol class="steps-grid">
+          <li class="step-card">
+            <div class="step-number">1</div>
+            <h3>Install &amp; Start</h3>
+            <p>Install dependencies, build the client and server, and launch on your local network.</p>
+            <div class="code-block">
+              <pre><code id="cmd-install">npm install</code></pre>
+              <button class="copy-btn" type="button" data-copy-target="cmd-install" aria-label="Copy npm install command">Copy</button>
+            </div>
+            <div class="code-block">
+              <pre><code id="cmd-start">npm run build &amp;&amp; npm start</code></pre>
+              <button class="copy-btn" type="button" data-copy-target="cmd-start" aria-label="Copy build and start command">Copy</button>
+            </div>
+          </li>
+
+          <li class="step-card">
+            <div class="step-number">2</div>
+            <h3>Screen Share to Apple TV</h3>
+            <p>Open the TV view on your Mac and AirPlay or screen-share it to your Apple TV.</p>
+            <div class="code-block">
+              <pre><code id="cmd-tv-url">http://localhost:3000/tv</code></pre>
+              <button class="copy-btn" type="button" data-copy-target="cmd-tv-url" aria-label="Copy TV URL">Copy</button>
+            </div>
+          </li>
+
+          <li class="step-card">
+            <div class="step-number">3</div>
+            <h3>Friends Join on Wi-Fi</h3>
+            <p>Have up to 4 players scan the QR code displayed on the TV using their phones on the same local Wi-Fi.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="rules" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2>Filipino Bangkaan House Rules</h2>
+          <p>Core table vocabulary and scoring rules for every 1-vs-3 showdown.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="rules-table">
+            <thead>
+              <tr>
+                <th scope="col">Rule / Term</th>
+                <th scope="col">Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1-vs-3 Bangkaan</strong></td>
+                <td>One player is the <strong>Bangkero</strong> (Dealer/Banker); the other 3 players compete individually against the Bangkero's hands (no player-vs-player comparison).</td>
+              </tr>
+              <tr>
+                <td><strong>3-Hand Arrangement</strong></td>
+                <td>Each player arranges 13 cards into <strong>Front</strong> (3 cards), <strong>Middle</strong> (5 cards), and <strong>Back</strong> (5 cards), where <code>Back &gt;= Middle &gt;= Front</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Sapaw (Foul)</strong></td>
+                <td>Mis-setting hand strength (e.g., Front stronger than Middle, or Middle stronger than Back) results in an automatic loss against the opponent.</td>
+              </tr>
+              <tr>
+                <td><strong>Sunog (Scoop)</strong></td>
+                <td>Winning all 3 hands (Front, Middle, and Back) against an opponent doubles the base score for that matchup.</td>
+              </tr>
+              <tr>
+                <td><strong>Royalties (Bonus)</strong></td>
+                <td>Special high-ranking hands in specific slots (e.g., Three of a Kind in Front, Full House in Middle, Four of a Kind / Straight Flush in Back) award bonus points.</td>
+              </tr>
+              <tr>
+                <td><strong>Sukô (Surrender)</strong></td>
+                <td>A player may fold/surrender before showdown to concede a fixed penalty rather than risking a <strong>Sunog</strong>.</td>
+              </tr>
+              <tr>
+                <td><strong>Tabla (Tie)</strong></td>
+                <td>Identical hand ranks in a slot result in a tie (0 points for that slot).</td>
+              </tr>
+              <tr>
+                <td><strong>Pasa (Pass / Rotate)</strong></td>
+                <td>Players can pass the <strong>Bangkero</strong> role or rotate it according to table rules between rounds.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Pusoy Ayos Bangkaan — Built for Apple TV AirPlay &amp; local Wi-Fi game nights.</p>
+      <div class="footer-links">
+        <a href="https://github.com/jeffureta/pusoy-ayos-bangkaan" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+        <a href="ubiquitous-language.md">Ubiquitous Language</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
