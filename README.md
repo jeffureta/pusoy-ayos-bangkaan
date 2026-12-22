@@ -1,6 +1,6 @@
 # Pusoy Ayos Bangkaan
 
-A local Wi-Fi **Pusoy Ayos Bangkaan** (Filipino 4-player 1-vs-3 Chinese Poker) party game built for **Apple TV AirPlay** and **mobile phones**.
+A local Wi-Fi **Pusoy Ayos Bangkaan** party game built for **TV** and **mobile phones**.
 
 - **Shared TV View (`/tv`)**: Displays the Bangkero, 3 players, live QR code to join, round scoring, and dramatic **Sunog / Sapaw** animations.
 - **Private Mobile Controller (`/play`)**: Players scan the QR code on their phones over local Wi-Fi to arrange their 13 cards into **Front (3)**, **Middle (5)**, and **Back (5)** hands without anyone else seeing.
@@ -14,8 +14,8 @@ A local Wi-Fi **Pusoy Ayos Bangkaan** (Filipino 4-player 1-vs-3 Chinese Poker) p
    npm install
    npm run build && npm start
    ```
-2. **Screen Share to Apple TV**
-   Open `http://localhost:3000/tv` on your Mac and AirPlay / screen-share it to your Apple TV.
+2. **Screen Share to TV**
+   Open `http://localhost:3000/tv` on your Mac and AirPlay / screen-share it to your TV.
 3. **Friends Join on Wi-Fi**
    Have up to 4 players scan the QR code on the TV using their phones (connected to the same local Wi-Fi).
 
@@ -65,7 +65,7 @@ npm run build
 npm start
 ```
 
-Open `http://localhost:3000/tv` on your Mac to share the table view to Apple TV, and have players scan the QR code on their phones over the same Wi-Fi network (`/play`).
+Open `http://localhost:3000/tv` on your Mac to share the table view to your TV, and have players scan the QR code on their phones over the same Wi-Fi network (`/play`).
 
 ---
 
