@@ -208,42 +208,30 @@ pub fn score_round(
     seats: [RoundSeatInput],
     rules: HouseRules
 ) -> RoundResult {
-    let bangka_opt: Option<RoundSeatInput> = .None
+    let bangka_ayos: Option<Ayos> = .None
     for s in seats {
         if s.seat_index == bangka_seat {
-            bangka_opt = .Some(RoundSeatInput {
-                seat_index: s.seat_index,
-                ayos: s.ayos.clone(),
-                surrendered: s.surrendered,
-                taya: s.taya,
-            })
+            bangka_ayos = s.ayos.clone()
         }
     }
-    let bangka = bangka_opt.unwrap_or(RoundSeatInput {
-        seat_index: bangka_seat,
-        ayos: .None,
-        surrendered: false,
-        taya: rules.bet_amount,
-    })
 
     let seat_deltas: Vec<i64> = Vec.filled(4, 0)
     let matchups: Vec<MatchupResult> = Vec.with_capacity(3)
 
-    for seat in seats {
-        if seat.seat_index == bangka_seat {
-            continue
+    for s in seats {
+        if s.seat_index != bangka_seat {
+            let m = score_matchup(
+                s.seat_index,
+                bangka_seat,
+                s.ayos.clone(),
+                bangka_ayos.clone(),
+                s.surrendered,
+                rules
+            )
+            seat_deltas[s.seat_index] = seat_deltas[s.seat_index] + m.net_mananaya_points
+            seat_deltas[bangka_seat] = seat_deltas[bangka_seat] + m.net_bangka_points
+            matchups.push(m)
         }
-        let matchup = score_matchup(
-            seat.seat_index,
-            bangka_seat,
-            seat.ayos.clone(),
-            bangka.ayos.clone(),
-            seat.surrendered,
-            rules
-        )
-        seat_deltas[seat.seat_index] = seat_deltas[seat.seat_index] + matchup.net_mananaya_points
-        seat_deltas[bangka_seat] = seat_deltas[bangka_seat] + matchup.net_bangka_points
-        matchups.push(matchup)
     }
 
     RoundResult {
