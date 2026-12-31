@@ -109,25 +109,95 @@ button {
   font-size: 18px;
 }
 
-/* Persistent Error Log & Error Boundary */
+/* Persistent Error Log (Subtle Pill & Popover) */
 .persistent-error-box {
   position: fixed;
-  right: 16px;
+  left: 16px;
   bottom: 16px;
   z-index: 200;
-  width: min(460px, calc(100vw - 32px));
-  max-height: 40vh;
   display: flex;
   flex-direction: column;
-  background: rgba(44, 10, 14, 0.96);
-  color: #ffe8ea;
-  border: 1px solid var(--crimson, #b91c1c);
+  align-items: flex-start;
+  user-select: text;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.persistent-error-box.is-expanded {
+  width: min(420px, calc(100vw - 32px));
+}
+
+.persistent-error-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(10, 28, 22, 0.78);
+  color: rgba(248, 250, 252, 0.88);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(10px);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  opacity: 0.78;
+  cursor: pointer;
+  transition: opacity 160ms ease, background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.persistent-error-pill:hover,
+.persistent-error-pill:focus-visible {
+  opacity: 1;
+  background: rgba(14, 38, 30, 0.92);
+  border-color: rgba(248, 113, 113, 0.45);
+  outline: none;
+}
+
+.persistent-error-pill:active {
+  transform: scale(0.96);
+}
+
+.persistent-error-pill.has-new-error .persistent-error-dot {
+  animation: error-pill-pulse 600ms ease-out;
+}
+
+.persistent-error-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #f87171;
+  box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.18);
+  flex-shrink: 0;
+}
+
+.persistent-error-count {
+  letter-spacing: 0.01em;
+}
+
+@keyframes error-pill-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.65);
+  }
+  100% {
+    box-shadow: 0 0 0 8px rgba(248, 113, 113, 0);
+  }
+}
+
+.persistent-error-popover {
+  width: 100%;
+  max-height: 42vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(12, 24, 20, 0.94);
+  color: #f1f5f9;
+  border: 1px solid rgba(248, 113, 113, 0.28);
   border-radius: 12px;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(8px);
-  user-select: text;
+  backdrop-filter: blur(12px);
   overflow: hidden;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  transition: opacity 180ms ease, transform 180ms ease;
 }
 
 .persistent-error-header {
@@ -135,17 +205,13 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px;
-  background: rgba(127, 29, 29, 0.55);
-  border-bottom: 1px solid rgba(248, 113, 113, 0.3);
-}
-
-.persistent-error-box.is-collapsed .persistent-error-header {
-  border-bottom: none;
+  padding: 9px 12px;
+  background: rgba(127, 29, 29, 0.28);
+  border-bottom: 1px solid rgba(248, 113, 113, 0.2);
 }
 
 .persistent-error-title {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: #fecaca;
@@ -159,28 +225,29 @@ button {
 
 .persistent-error-btn {
   appearance: none;
-  border: 1px solid rgba(254, 202, 202, 0.35);
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff1f2;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
   border-radius: 6px;
   padding: 4px 8px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 150ms ease, border-color 150ms ease;
 }
 
 .persistent-error-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .persistent-error-btn-danger {
-  background: rgba(185, 28, 28, 0.55);
-  border-color: rgba(248, 113, 113, 0.55);
+  background: rgba(185, 28, 28, 0.4);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fee2e2;
 }
 
 .persistent-error-btn-danger:hover {
-  background: rgba(220, 38, 38, 0.75);
+  background: rgba(220, 38, 38, 0.65);
 }
 
 .persistent-error-list {
@@ -190,12 +257,12 @@ button {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .persistent-error-item {
-  background: rgba(0, 0, 0, 0.28);
-  border: 1px solid rgba(248, 113, 113, 0.25);
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 8px;
   padding: 8px 10px;
   display: flex;
@@ -216,8 +283,8 @@ button {
 }
 
 .persistent-error-source {
-  background: rgba(185, 28, 28, 0.45);
-  border: 1px solid rgba(248, 113, 113, 0.4);
+  background: rgba(185, 28, 28, 0.35);
+  border: 1px solid rgba(248, 113, 113, 0.3);
   color: #fecaca;
   border-radius: 4px;
   padding: 1px 6px;
@@ -229,7 +296,7 @@ button {
   appearance: none;
   border: none;
   background: transparent;
-  color: #fecaca;
+  color: rgba(254, 202, 202, 0.78);
   font-size: 16px;
   line-height: 1;
   padding: 0 4px;
@@ -241,16 +308,16 @@ button {
 }
 
 .persistent-error-message {
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.4;
-  color: #fff1f2;
+  color: #f1f5f9;
   word-break: break-word;
 }
 
 .persistent-error-details {
   margin-top: 4px;
   font-size: 11px;
-  color: #fecaca;
+  color: #cbd5e1;
 }
 
 .persistent-error-details summary {
@@ -271,10 +338,26 @@ button {
 
 @media (max-width: 640px) {
   .persistent-error-box {
-    left: 50%;
-    right: auto;
-    bottom: 12px;
-    transform: translateX(-50%);
+    top: 56px;
+    right: 12px;
+    left: auto;
+    bottom: auto;
+    align-items: flex-end;
+  }
+
+  .persistent-error-box.is-expanded {
     width: calc(100vw - 24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .persistent-error-pill,
+  .persistent-error-popover,
+  .persistent-error-btn {
+    transition: none;
+  }
+
+  .persistent-error-pill.has-new-error .persistent-error-dot {
+    animation: none;
   }
 }
