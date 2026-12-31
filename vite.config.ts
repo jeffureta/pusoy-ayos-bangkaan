@@ -9,6 +9,10 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      '/ws': {
+        target: 'http://localhost:3000',
+        ws: true,
+      },
       '/socket.io': {
         target: 'http://localhost:3000',
         ws: true,
