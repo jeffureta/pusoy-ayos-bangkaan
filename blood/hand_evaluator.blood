@@ -1,0 +1,260 @@
+// 3-card and 5-card poker hand evaluator and Ayos (Sapaw/foul) validator.
+
+@derive(Copy, Eq, Show)
+priv struct RankGroup {
+    pub rank: i64,
+    pub count: i64,
+}
+
+priv fn get_rank_counts(cards: [Card]) -> Vec<RankGroup> {
+    let counts: Map<i64, i64> = Map.new()
+    for c in cards {
+        let prev: i64 = counts.lookup(c.rank) ?? 0
+        counts.insert(c.rank, prev + 1)
+    }
+    let groups: Vec<RankGroup> = Vec.with_capacity(counts.len())
+    let keys = counts.keys_view()
+    for k in keys {
+        let cnt: i64 = counts.lookup(k) ?? 0
+        groups.push(RankGroup { rank: k, count: cnt })
+    }
+    groups.sort_by { a, b =>
+        if a.count != b.count {
+            if a.count > b.count { .Less } else { .Greater }
+        } else {
+            if a.rank > b.rank { .Less } else if a.rank < b.rank { .Greater } else { .Equal }
+        }
+    }
+    groups
+}
+
+priv fn sort_ranks_desc(cards: [Card]) -> Vec<i64> {
+    let ranks: Vec<i64> = Vec.with_capacity(cards.len())
+    for c in cards {
+        ranks.push(c.rank)
+    }
+    ranks.sort_by { a, b =>
+        if a > b { .Less } else if a < b { .Greater } else { .Equal }
+    }
+    ranks
+}
+
+priv fn get_straight_high(sorted_desc: [i64]) -> Option<i64> {
+    if sorted_desc.len() != 5 {
+        return .None
+    }
+    let seen: Set<i64> = Set.new()
+    for r in sorted_desc {
+        seen.insert(r)
+    }
+    if seen.len() != 5 {
+        return .None
+    }
+    // Wheel: A-5-4-3-2
+    if sorted_desc[0] == 14 && sorted_desc[1] == 5 && sorted_desc[2] == 4 && sorted_desc[3] == 3 && sorted_desc[4] == 2 {
+        return .Some(5)
+    }
+    if sorted_desc[0] - sorted_desc[4] == 4 {
+        return .Some(sorted_desc[0])
+    }
+    .None
+}
+
+pub fn evaluate_3_card_hand(cards: [Card]) -> EvaluatedHand {
+    assert cards.len() == 3
+    let groups = get_rank_counts(cards)
+    let top = groups[0]
+    if top.count == 3 {
+        let lbl = rank_label(top.rank)
+        return EvaluatedHand {
+            category: .ThreeOfAKind,
+            category_rank: 3,
+            tiebreakers: [top.rank],
+            label: "Three of a Kind, ${lbl}s",
+        }
+    }
+    if top.count == 2 {
+        let kicker = groups[1].rank
+        let lbl = rank_label(top.rank)
+        return EvaluatedHand {
+            category: .OnePair,
+            category_rank: 1,
+            tiebreakers: [top.rank, kicker],
+            label: "Pair of ${lbl}s",
+        }
+    }
+    let ranks: Vec<i64> = Vec.with_capacity(groups.len())
+    for g in groups {
+        ranks.push(g.rank)
+    }
+    let hi = rank_label(ranks[0])
+    EvaluatedHand {
+        category: .HighCard,
+        category_rank: 0,
+        tiebreakers: ranks,
+        label: "${hi} High",
+    }
+}
+
+pub fn evaluate_5_card_hand(cards: [Card]) -> EvaluatedHand {
+    assert cards.len() == 5
+    let sorted_ranks = sort_ranks_desc(cards)
+    let first_suit = cards[0].suit
+    let is_flush = true
+    for c in cards {
+        if c.suit != first_suit {
+            is_flush = false
+        }
+    }
+    let straight_opt = get_straight_high(sorted_ranks)
+
+    if is_flush && straight_opt is .Some(sh) {
+        if sh == 14 {
+            return EvaluatedHand {
+                category: .RoyalFlush,
+                category_rank: 9,
+                tiebreakers: [14],
+                label: "Royal Flush",
+            }
+        }
+        let lbl = rank_label(sh)
+        return EvaluatedHand {
+            category: .StraightFlush,
+            category_rank: 8,
+            tiebreakers: [sh],
+            label: "Straight Flush, ${lbl} High",
+        }
+    }
+
+    let groups = get_rank_counts(cards)
+    let g0 = groups[0]
+    let g1 = groups[1]
+
+    if g0.count == 4 {
+        let lbl = rank_label(g0.rank)
+        return EvaluatedHand {
+            category: .FourOfAKind,
+            category_rank: 7,
+            tiebreakers: [g0.rank, g1.rank],
+            label: "Four of a Kind, ${lbl}s",
+        }
+    }
+    if g0.count == 3 && g1.count == 2 {
+        let l0 = rank_label(g0.rank)
+        let l1 = rank_label(g1.rank)
+        return EvaluatedHand {
+            category: .FullHouse,
+            category_rank: 6,
+            tiebreakers: [g0.rank, g1.rank],
+            label: "Full House, ${l0}s full of ${l1}s",
+        }
+    }
+    if is_flush {
+        let hi = rank_label(sorted_ranks[0])
+        return EvaluatedHand {
+            category: .Flush,
+            category_rank: 5,
+            tiebreakers: sorted_ranks,
+            label: "Flush, ${hi} High",
+        }
+    }
+    if straight_opt is .Some(sh) {
+        let lbl = rank_label(sh)
+        return EvaluatedHand {
+            category: .Straight,
+            category_rank: 4,
+            tiebreakers: [sh],
+            label: "Straight, ${lbl} High",
+        }
+    }
+    if g0.count == 3 {
+        let lbl = rank_label(g0.rank)
+        return EvaluatedHand {
+            category: .ThreeOfAKind,
+            category_rank: 3,
+            tiebreakers: [g0.rank, g1.rank, groups[2].rank],
+            label: "Three of a Kind, ${lbl}s",
+        }
+    }
+    if g0.count == 2 && g1.count == 2 {
+        let l0 = rank_label(g0.rank)
+        let l1 = rank_label(g1.rank)
+        return EvaluatedHand {
+            category: .TwoPair,
+            category_rank: 2,
+            tiebreakers: [g0.rank, g1.rank, groups[2].rank],
+            label: "Two Pair, ${l0}s & ${l1}s",
+        }
+    }
+    if g0.count == 2 {
+        let lbl = rank_label(g0.rank)
+        return EvaluatedHand {
+            category: .OnePair,
+            category_rank: 1,
+            tiebreakers: [g0.rank, g1.rank, groups[2].rank, groups[3].rank],
+            label: "Pair of ${lbl}s",
+        }
+    }
+    let hi = rank_label(sorted_ranks[0])
+    EvaluatedHand {
+        category: .HighCard,
+        category_rank: 0,
+        tiebreakers: sorted_ranks,
+        label: "${hi} High",
+    }
+}
+
+pub fn compare_evaluated_hands(a: EvaluatedHand, b: EvaluatedHand) -> i64 {
+    if a.category_rank != b.category_rank {
+        return if a.category_rank > b.category_rank { 1 } else { -1 }
+    }
+    let max_len = if a.tiebreakers.len() > b.tiebreakers.len() { a.tiebreakers.len() } else { b.tiebreakers.len() }
+    for i in 0..max_len {
+        let va: i64 = if i < a.tiebreakers.len() { a.tiebreakers[i] } else { 0 }
+        let vb: i64 = if i < b.tiebreakers.len() { b.tiebreakers[i] } else { 0 }
+        if va != vb {
+            return if va > vb { 1 } else { -1 }
+        }
+    }
+    0
+}
+
+pub fn validate_ayos(ayos: Ayos, _rules: HouseRules) -> AyosValidation {
+    assert ayos.top.len() == 3
+    assert ayos.middle.len() == 5
+    assert ayos.bottom.len() == 5
+
+    let top_eval = evaluate_3_card_hand(ayos.top)
+    let middle_eval = evaluate_5_card_hand(ayos.middle)
+    let bottom_eval = evaluate_5_card_hand(ayos.bottom)
+
+    if compare_evaluated_hands(bottom_eval, middle_eval) < 0 {
+        return AyosValidation {
+            valid: false,
+            is_foul: true,
+            reason: .Some("Middle hand is stronger than Bottom hand"),
+            top_eval: top_eval,
+            middle_eval: middle_eval,
+            bottom_eval: bottom_eval,
+        }
+    }
+    if compare_evaluated_hands(middle_eval, top_eval) < 0 {
+        return AyosValidation {
+            valid: false,
+            is_foul: true,
+            reason: .Some("Top hand is stronger than Middle hand"),
+            top_eval: top_eval,
+            middle_eval: middle_eval,
+            bottom_eval: bottom_eval,
+        }
+    }
+
+    AyosValidation {
+        valid: true,
+        is_foul: false,
+        reason: .None,
+        top_eval: top_eval,
+        middle_eval: middle_eval,
+        bottom_eval: bottom_eval,
+    }
+}

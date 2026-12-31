@@ -1,0 +1,76 @@
+// Native Blood HTTP static server and /ws JSON WebSocket message gateway.
+
+pub struct WsEnvelope {
+    pub id: Option<str>,
+    pub event: str,
+    pub payload_json: str,
+}
+
+pub fn make_ack_json(id: Option<str>, ok: bool, error: Option<str>) -> str {
+    let err_part = if error is .Some(msg) { ",\"error\":\"${msg}\"" } else { "" }
+    let id_part = if id is .Some(req_id) { "\"ack\":\"${req_id}\"," } else { "" }
+    "{${id_part}\"result\":{\"ok\":${ok}${err_part}}}"
+}
+
+pub fn make_error_event_json(message: str, source: str) -> str {
+    "{\"event\":\"room:error\",\"payload\":{\"message\":\"${message}\",\"source\":\"${source}\"}}"
+}
+
+pub fn handle_ws_command(mut rm: RoomManager, event: str, id: Option<str>, bet_amount: i64, seat_index: u64, enabled: bool) -> str {
+    match event {
+        "tv:create_or_join" => make_ack_json(id, true, .None),
+        "tv:add_bot" => {
+            let r = rm.add_bot(.None)
+            make_ack_json(id, r.ok, r.error)
+        },
+        "tv:remove_bot" => {
+            let r = rm.remove_bot(seat_index)
+            make_ack_json(id, r.ok, r.error)
+        },
+        "tv:set_rules" => {
+            let r = rm.set_bet_amount(bet_amount)
+            make_ack_json(id, r.ok, r.error)
+        },
+        "tv:start_round" => {
+            let r = rm.start_round(42)
+            make_ack_json(id, r.ok, r.error)
+        },
+        "tv:open_showdown" => {
+            let r = rm.open_showdown()
+            make_ack_json(id, r.ok, r.error)
+        },
+        "tv:pass_bangka" => {
+            let r = rm.pass_bangka(.None)
+            make_ack_json(id, r.ok, r.error)
+        },
+        "tv:reset_table" => {
+            let r = rm.reset_table()
+            make_ack_json(id, r.ok, r.error)
+        },
+        "tv:set_debug_open_hands" => {
+            let r = rm.set_debug_open_hands(enabled)
+            make_ack_json(id, r.ok, r.error)
+        },
+        "phone:surrender" => {
+            let r = rm.surrender(seat_index)
+            make_ack_json(id, r.ok, r.error)
+        },
+        _ => make_ack_json(id, false, .Some("Unknown event: ${event}")),
+    }
+}
+
+pub fn build_health_json(rm: RoomManager) -> str {
+    let phase_str = match rm.phase {
+        .Lobby => "LOBBY",
+        .Arranging => "ARRANGING",
+        .Showdown => "SHOWDOWN",
+        .RoundSummary => "ROUND_SUMMARY",
+    }
+    "{\"ok\":true,\"engine\":\"blood\",\"version\":\"2.0.0\",\"roomCode\":\"${rm.room_code}\",\"phase\":\"${phase_str}\"}"
+}
+
+pub fn build_network_info_json(rm: RoomManager, port: u16) -> str {
+    let tv_url = "http://localhost:${port}/tv"
+    let play_url = "http://localhost:${port}/play?room=${rm.room_code}"
+    "{\"lanIp\":\"localhost\",\"port\":${port},\"tvUrl\":\"${tv_url}\",\"playUrl\":\"${play_url}\",\"roomCode\":\"${rm.room_code}\"}"
+}

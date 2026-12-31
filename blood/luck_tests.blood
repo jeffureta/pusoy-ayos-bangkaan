@@ -1,0 +1,34 @@
+// Luck / Royalties tests (TDD Red step).
+
+test "is_luck_category matches FourOfAKind, StraightFlush, and RoyalFlush only" {
+    assert is_luck_category(.FourOfAKind)
+    assert is_luck_category(.StraightFlush)
+    assert is_luck_category(.RoyalFlush)
+    assert !is_luck_category(.FullHouse)
+    assert !is_luck_category(.Flush)
+}
+
+test "calculate_hand_luck detects qualifying Bottom quads" {
+    let top = [make_card(2, .Spades), make_card(3, .Hearts), make_card(4, .Clubs)]
+    let middle = [make_card(5, .Spades), make_card(5, .Hearts), make_card(6, .Clubs), make_card(7, .Diamonds), make_card(8, .Spades)]
+    let bottom = [make_card(9, .Spades), make_card(9, .Hearts), make_card(9, .Clubs), make_card(9, .Diamonds), make_card(14, .Spades)]
+    let lb = calculate_hand_luck(top, middle, bottom, classic_bangkaan_rules())
+    assert lb.has_luck
+    assert !lb.middle
+    assert lb.bottom
+}
+
+test "compare_luck_hands breaks Royal Flush ties by suit S > H > D > C" {
+    let rf_spades = LuckHand {
+        row: .Bottom,
+        eval: EvaluatedHand { category: .RoyalFlush, category_rank: 9, tiebreakers: [14], label: "Royal Flush" },
+        suit: .Spades,
+    }
+    let rf_hearts = LuckHand {
+        row: .Bottom,
+        eval: EvaluatedHand { category: .RoyalFlush, category_rank: 9, tiebreakers: [14], label: "Royal Flush" },
+        suit: .Hearts,
+    }
+    assert compare_luck_hands(rf_spades, rf_hearts) == 1
+    assert compare_luck_hands(rf_hearts, rf_spades) == -1
+}

@@ -1,0 +1,35 @@
+// Deck module tests (TDD Red step).
+
+test "create_deck has 52 unique cards" {
+    let deck = create_deck()
+    assert deck.len() == 52
+    let seen: Set<str> = Set.new()
+    for c in deck {
+        let added = seen.insert(c.id.clone())
+        assert added
+    }
+    assert seen.len() == 52
+}
+
+test "shuffle_deck preserves all 52 cards and is deterministic with seed" {
+    let deck = create_deck()
+    let s1 = shuffle_deck(deck, 42)
+    let s2 = shuffle_deck(deck, 42)
+    assert s1.len() == 52
+    assert s2.len() == 52
+    assert s1[0].id == s2[0].id
+    assert s1[51].id == s2[51].id
+}
+
+test "deal_hands produces 4 hands of 13 unique cards" {
+    let hands = deal_hands(123)
+    assert hands.len() == 4
+    let seen: Set<str> = Set.new()
+    for hand in hands {
+        assert hand.len() == 13
+        for c in hand {
+            assert seen.insert(c.id.clone())
+        }
+    }
+    assert seen.len() == 52
+}

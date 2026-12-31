@@ -1,0 +1,93 @@
+// Hand evaluator and Ayos validation tests (TDD Red step).
+
+test "evaluate_3_card_hand classifies High Card, One Pair, and Three of a Kind" {
+    let hc = evaluate_3_card_hand([make_card(14, .Spades), make_card(9, .Hearts), make_card(4, .Clubs)])
+    assert hc.category == .HighCard
+    assert hc.category_rank == 0
+
+    let pair = evaluate_3_card_hand([make_card(10, .Spades), make_card(10, .Hearts), make_card(3, .Clubs)])
+    assert pair.category == .OnePair
+    assert pair.category_rank == 1
+
+    let trips = evaluate_3_card_hand([make_card(12, .Spades), make_card(12, .Hearts), make_card(12, .Clubs)])
+    assert trips.category == .ThreeOfAKind
+    assert trips.category_rank == 3
+}
+
+test "evaluate_5_card_hand classifies Royal Flush, Straight Flush, and Wheel Straight" {
+    let rf = evaluate_5_card_hand([
+        make_card(10, .Spades), make_card(11, .Spades), make_card(12, .Spades),
+        make_card(13, .Spades), make_card(14, .Spades),
+    ])
+    assert rf.category == .RoyalFlush
+    assert rf.category_rank == 9
+
+    let sf = evaluate_5_card_hand([
+        make_card(5, .Hearts), make_card(6, .Hearts), make_card(7, .Hearts),
+        make_card(8, .Hearts), make_card(9, .Hearts),
+    ])
+    assert sf.category == .StraightFlush
+    assert sf.category_rank == 8
+
+    let wheel = evaluate_5_card_hand([
+        make_card(14, .Spades), make_card(2, .Hearts), make_card(3, .Clubs),
+        make_card(4, .Diamonds), make_card(5, .Spades),
+    ])
+    assert wheel.category == .Straight
+    assert wheel.category_rank == 4
+    assert wheel.tiebreakers[0] == 5
+}
+
+test "evaluate_5_card_hand classifies Quads, Full House, Flush, Trips, Two Pair, Pair" {
+    let quads = evaluate_5_card_hand([
+        make_card(9, .Spades), make_card(9, .Hearts), make_card(9, .Clubs),
+        make_card(9, .Diamonds), make_card(2, .Spades),
+    ])
+    assert quads.category == .FourOfAKind
+
+    let fh = evaluate_5_card_hand([
+        make_card(8, .Spades), make_card(8, .Hearts), make_card(8, .Clubs),
+        make_card(4, .Diamonds), make_card(4, .Spades),
+    ])
+    assert fh.category == .FullHouse
+
+    let fl = evaluate_5_card_hand([
+        make_card(2, .Clubs), make_card(5, .Clubs), make_card(7, .Clubs),
+        make_card(11, .Clubs), make_card(13, .Clubs),
+    ])
+    assert fl.category == .Flush
+
+    let tp = evaluate_5_card_hand([
+        make_card(6, .Spades), make_card(6, .Hearts), make_card(3, .Clubs),
+        make_card(3, .Diamonds), make_card(14, .Spades),
+    ])
+    assert tp.category == .TwoPair
+}
+
+test "compare_evaluated_hands orders categories and tiebreakers" {
+    let p_aces = evaluate_3_card_hand([make_card(14, .Spades), make_card(14, .Hearts), make_card(2, .Clubs)])
+    let p_kings = evaluate_3_card_hand([make_card(13, .Spades), make_card(13, .Hearts), make_card(14, .Clubs)])
+    assert compare_evaluated_hands(p_aces, p_kings) == 1
+    assert compare_evaluated_hands(p_kings, p_aces) == -1
+    assert compare_evaluated_hands(p_aces, p_aces) == 0
+}
+
+test "validate_ayos accepts valid Bottom >= Middle >= Top and flags Sapaw fouls" {
+    let valid_ayos = Ayos {
+        top: [make_card(14, .Spades), make_card(7, .Hearts), make_card(2, .Clubs)],
+        middle: [make_card(8, .Spades), make_card(8, .Hearts), make_card(3, .Clubs), make_card(5, .Diamonds), make_card(9, .Spades)],
+        bottom: [make_card(10, .Clubs), make_card(10, .Diamonds), make_card(10, .Hearts), make_card(4, .Spades), make_card(4, .Clubs)],
+    }
+    let res = validate_ayos(valid_ayos, classic_bangkaan_rules())
+    assert res.valid
+    assert !res.is_foul
+
+    let foul_ayos = Ayos {
+        top: [make_card(14, .Spades), make_card(14, .Hearts), make_card(14, .Clubs)],
+        middle: [make_card(2, .Spades), make_card(3, .Hearts), make_card(5, .Clubs), make_card(7, .Diamonds), make_card(9, .Spades)],
+        bottom: [make_card(10, .Clubs), make_card(10, .Diamonds), make_card(10, .Hearts), make_card(4, .Spades), make_card(4, .Clubs)],
+    }
+    let foul_res = validate_ayos(foul_ayos, classic_bangkaan_rules())
+    assert !foul_res.valid
+    assert foul_res.is_foul
+}

@@ -1,0 +1,55 @@
+// Standard 52-card deck creation, deterministic shuffle, and 4x13 dealing.
+
+pub fn create_deck() -> Vec<Card> {
+    let suits: Vec<Suit> = [.Spades, .Hearts, .Clubs, .Diamonds]
+    let deck: Vec<Card> = Vec.with_capacity(52)
+    for suit in suits {
+        for rank in 2..=14 {
+            deck.push(make_card(rank.to_i64(), suit))
+        }
+    }
+    deck
+}
+
+priv fn next_u64(state: u64) -> u64 {
+    let x = state ^ (state << 13)
+    let y = x ^ (x >> 7)
+    y ^ (y << 17)
+}
+
+pub fn shuffle_deck(deck: [Card], seed: u64) -> Vec<Card> {
+    let copy: Vec<Card> = Vec.with_capacity(deck.len())
+    for c in deck {
+        copy.push(Card { id: c.id.clone(), rank: c.rank, suit: c.suit })
+    }
+    let rng: u64 = if seed == 0 { 0x9e3779b97f4a7c15 } else { seed }
+    let n = copy.len()
+    if n <= 1 {
+        return copy
+    }
+    let i = n - 1
+    while (i > 0) {
+        rng = next_u64(rng)
+        let j = rng % (i + 1)
+        let tmp = Card { id: copy[i].id.clone(), rank: copy[i].rank, suit: copy[i].suit }
+        copy[i] = Card { id: copy[j].id.clone(), rank: copy[j].rank, suit: copy[j].suit }
+        copy[j] = tmp
+        i -= 1
+    }
+    copy
+}
+
+pub fn deal_hands(seed: u64) -> Vec<Vec<Card>> {
+    let deck = shuffle_deck(create_deck(), seed)
+    let hands: Vec<Vec<Card>> = Vec.with_capacity(4)
+    for h in 0..4 {
+        let hand: Vec<Card> = Vec.with_capacity(13)
+        let start = h * 13
+        for k in 0..13 {
+            let c = deck[start + k]
+            hand.push(Card { id: c.id.clone(), rank: c.rank, suit: c.suit })
+        }
+        hands.push(hand)
+    }
+    hands
+}

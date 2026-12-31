@@ -1,0 +1,32 @@
+// Server JSON & WebSocket command dispatch tests.
+
+test "build_health_json reports Blood v2.0.0 engine and room phase" {
+    let rm = RoomManager.new("LIVE")
+    let json = build_health_json(rm)
+    assert json.contains("\"ok\":true")
+    assert json.contains("\"engine\":\"blood\"")
+    assert json.contains("\"roomCode\":\"LIVE\"")
+    assert json.contains("\"phase\":\"LOBBY\"")
+}
+
+test "build_network_info_json returns tvUrl and playUrl" {
+    let rm = RoomManager.new("WIFI")
+    let json = build_network_info_json(rm, 3000)
+    assert json.contains("http://localhost:3000/tv")
+    assert json.contains("http://localhost:3000/play?room=WIFI")
+}
+
+test "handle_ws_command dispatches tv:add_bot, tv:set_rules, tv:start_round, and unknown events" {
+    let rm = RoomManager.new("WS01")
+    let a1 = handle_ws_command(mut rm, "tv:add_bot", .Some("req-1"), 20, 0, false)
+    assert a1.contains("\"ack\":\"req-1\"")
+    assert a1.contains("\"ok\":true")
+
+    let a2 = handle_ws_command(mut rm, "tv:set_rules", .Some("req-2"), 30, 0, false)
+    assert a2.contains("\"ok\":true")
+    assert rm.rules.bet_amount == 30
+
+    let a3 = handle_ws_command(mut rm, "tv:unknown_event", .Some("req-3"), 20, 0, false)
+    assert a3.contains("\"ok\":false")
+    assert a3.contains("Unknown event")
+}

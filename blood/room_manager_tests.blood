@@ -1,0 +1,106 @@
+// RoomManager tests (TDD Red step).
+
+test "RoomManager creates room in Lobby with 4 empty seats" {
+    let rm = RoomManager.new("ABCD")
+    assert rm.room_code == "ABCD"
+    assert rm.phase == .Lobby
+    assert rm.round_number == 0
+    assert rm.bangka_seat == 0
+    assert rm.seats.len() == 4
+    for s in rm.seats {
+        assert !s.occupied
+    }
+}
+
+test "RoomManager joins players, rejects empty/full, and reconnects by token" {
+    let rm = RoomManager.new("ROOM")
+    let empty_err = rm.join_player("   ", .None)
+    assert !empty_err.ok
+
+    let j1 = rm.join_player("Alice", .None)
+    assert j1.ok
+    assert j1.seat_index == .Some(0)
+    let tok = j1.token.unwrap_or("")
+    assert tok.len() > 0
+
+    rm.disconnect_player(0)
+    assert !rm.seats[0].is_connected
+
+    let recon = rm.reconnect_player(tok)
+    assert recon.ok
+    assert recon.seat_index == .Some(0)
+    assert rm.seats[0].is_connected
+
+    assert rm.add_bot(.None).ok
+    assert rm.add_bot(.None).ok
+    assert rm.add_bot(.None).ok
+
+    let full = rm.join_player("Fifth", .None)
+    assert !full.ok
+}
+
+test "RoomManager validates house rules bet amount" {
+    let rm = RoomManager.new("RULE")
+    assert rm.set_bet_amount(25).ok
+    assert rm.rules.bet_amount == 25
+    assert !rm.set_bet_amount(0).ok
+    assert !rm.set_bet_amount(105).ok
+    assert !rm.set_bet_amount(22).ok
+}
+
+test "RoomManager runs full round lifecycle with 4 bots and zero-sum deltas" {
+    let rm = RoomManager.new("GAME")
+    assert !rm.start_round(1).ok
+
+    assert rm.add_bot(.None).ok
+    assert rm.add_bot(.None).ok
+    assert rm.add_bot(.None).ok
+    assert rm.add_bot(.None).ok
+    assert rm.set_debug_open_hands(true).ok
+
+    assert rm.start_round(42).ok
+    assert rm.phase == .Arranging
+    assert rm.round_number == 1
+
+    // Lock all 4 seats using their dealt cards (top=0..3, middle=3..8, bottom=8..13)
+    for seat_idx in 0..4 {
+        let hand = rm.seats[seat_idx].hand
+        let ayos = Ayos {
+            top: hand.slice(0, 3),
+            middle: hand.slice(3, 8),
+            bottom: hand.slice(8, 13),
+        }
+        let r = rm.lock_ayos(seat_idx, ayos)
+        assert r.ok
+    }
+
+    assert rm.phase == .Showdown
+    assert rm.showdown_stage == .Some(.Closed)
+    assert rm.round_result is .Some(_)
+
+    let sum_deltas: i64 = 0
+    if rm.round_result is .Some(rr) {
+        for d in rr.seat_deltas {
+            sum_deltas += d
+        }
+    }
+    assert sum_deltas == 0
+
+    assert rm.open_showdown().ok
+    assert rm.phase == .RoundSummary
+    assert rm.showdown_stage == .Some(.Open)
+
+    let sum_chips: i64 = 0
+    for s in rm.seats {
+        sum_chips += s.chips
+    }
+    assert sum_chips == 0
+
+    assert rm.pass_bangka(.None).ok
+    assert rm.bangka_seat == 1
+
+    assert rm.reset_table().ok
+    assert rm.phase == .Lobby
+    assert rm.round_number == 0
+    assert rm.bangka_seat == 0
+}

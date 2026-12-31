@@ -1,0 +1,255 @@
+// 1-vs-3 Bangkaan matchup and round scoring (strictly zero-sum).
+
+@derive(Eq, Show)
+pub struct RoundSeatInput {
+    pub seat_index: u64,
+    pub ayos: Option<Ayos>,
+    pub surrendered: bool,
+    pub taya: i64,
+}
+
+pub fn calculate_row_stakes(bet: i64) -> RowStakes {
+    let top = bet / 4
+    let bottom = bet / 4
+    let middle = bet - top - bottom
+    RowStakes { top: top, middle: middle, bottom: bottom }
+}
+
+pub fn score_matchup(
+    mananaya_seat: u64,
+    bangka_seat: u64,
+    mananaya_ayos: Option<Ayos>,
+    bangka_ayos: Option<Ayos>,
+    surrendered: bool,
+    rules: HouseRules
+) -> MatchupResult {
+    let bet = rules.bet_amount
+    let pusoy_payout = if rules.pusoy_enabled { bet * 2 } else { bet }
+
+    if surrendered {
+        return MatchupResult {
+            mananaya_seat: mananaya_seat,
+            bangka_seat: bangka_seat,
+            taya: bet,
+            surrendered: true,
+            mananaya_foul: false,
+            bangka_foul: false,
+            rows: [],
+            pusoy_winner: .None,
+            pusoy_reason: .None,
+            net_mananaya_points: -bet,
+            net_bangka_points: bet,
+        }
+    }
+
+    let m_val: Option<AyosValidation> = if mananaya_ayos is .Some(ma) {
+        .Some(validate_ayos(ma, rules))
+    } else {
+        .None
+    }
+    let b_val: Option<AyosValidation> = if bangka_ayos is .Some(ba) {
+        .Some(validate_ayos(ba, rules))
+    } else {
+        .None
+    }
+
+    let m_foul = if m_val is .Some(mv) { mv.is_foul } else { true }
+    let b_foul = if b_val is .Some(bv) { bv.is_foul } else { true }
+
+    if m_foul && b_foul {
+        return MatchupResult {
+            mananaya_seat: mananaya_seat,
+            bangka_seat: bangka_seat,
+            taya: bet,
+            surrendered: false,
+            mananaya_foul: true,
+            bangka_foul: true,
+            rows: [],
+            pusoy_winner: .None,
+            pusoy_reason: .None,
+            net_mananaya_points: 0,
+            net_bangka_points: 0,
+        }
+    }
+
+    if m_foul || b_foul {
+        let net_m = if m_foul { -pusoy_payout } else { pusoy_payout }
+        let winner: Side = if m_foul { .Bangka } else { .Mananaya }
+        return MatchupResult {
+            mananaya_seat: mananaya_seat,
+            bangka_seat: bangka_seat,
+            taya: bet,
+            surrendered: false,
+            mananaya_foul: m_foul,
+            bangka_foul: b_foul,
+            rows: [],
+            pusoy_winner: .Some(winner),
+            pusoy_reason: .Some(.Foul),
+            net_mananaya_points: net_m,
+            net_bangka_points: -net_m,
+        }
+    }
+
+    let mv = m_val.unwrap_or(AyosValidation {
+        valid: false,
+        is_foul: true,
+        reason: .None,
+        top_eval: EvaluatedHand { category: .HighCard, category_rank: 0, tiebreakers: [], label: "" },
+        middle_eval: EvaluatedHand { category: .HighCard, category_rank: 0, tiebreakers: [], label: "" },
+        bottom_eval: EvaluatedHand { category: .HighCard, category_rank: 0, tiebreakers: [], label: "" },
+    })
+    let bv = b_val.unwrap_or(AyosValidation {
+        valid: false,
+        is_foul: true,
+        reason: .None,
+        top_eval: EvaluatedHand { category: .HighCard, category_rank: 0, tiebreakers: [], label: "" },
+        middle_eval: EvaluatedHand { category: .HighCard, category_rank: 0, tiebreakers: [], label: "" },
+        bottom_eval: EvaluatedHand { category: .HighCard, category_rank: 0, tiebreakers: [], label: "" },
+    })
+
+    // Check Luck: Four of a Kind, Straight Flush, or Royal Flush counts as an automatic Pusoy win.
+    // If both players hold Luck hands, the superior 5-card hand wins (Royal Flush ties broken by suit: S > H > D > C).
+    if rules.luck_enabled {
+        let m_best_luck: Option<LuckHand> = if mananaya_ayos is .Some(ma) {
+            get_best_luck_hand(ma.middle, ma.bottom, rules)
+        } else {
+            .None
+        }
+        let b_best_luck: Option<LuckHand> = if bangka_ayos is .Some(ba) {
+            get_best_luck_hand(ba.middle, ba.bottom, rules)
+        } else {
+            .None
+        }
+
+        let luck_winner: Option<Side> = if m_best_luck is .Some(ml) {
+            if b_best_luck is .Some(bl) {
+                let cmp = compare_luck_hands(ml, bl)
+                if cmp > 0 { .Some(.Mananaya) } else if cmp < 0 { .Some(.Bangka) } else { .None }
+            } else {
+                .Some(.Mananaya)
+            }
+        } else if b_best_luck is .Some(_) {
+            .Some(.Bangka)
+        } else {
+            .None
+        }
+
+        if luck_winner is .Some(lw) {
+            let net_m = if lw == .Mananaya { pusoy_payout } else { -pusoy_payout }
+            return MatchupResult {
+                mananaya_seat: mananaya_seat,
+                bangka_seat: bangka_seat,
+                taya: bet,
+                surrendered: false,
+                mananaya_foul: false,
+                bangka_foul: false,
+                rows: [],
+                pusoy_winner: .Some(lw),
+                pusoy_reason: .Some(.Luck),
+                net_mananaya_points: net_m,
+                net_bangka_points: -net_m,
+            }
+        }
+    }
+
+    // Normal 3-row comparison with 25% / 50% / 25% stakes
+    let stakes = calculate_row_stakes(bet)
+    let rows: Vec<RowComparison> = Vec.with_capacity(3)
+    let row_score: i64 = 0
+    let m_wins: i64 = 0
+    let b_wins: i64 = 0
+
+    let cmp_top = compare_evaluated_hands(mv.top_eval, bv.top_eval)
+    let win_top: Side = if cmp_top > 0 { .Mananaya } else if cmp_top < 0 { .Bangka } else { .Tie }
+    let pts_top = if cmp_top > 0 { stakes.top } else if cmp_top < 0 { -stakes.top } else { 0 }
+    row_score += pts_top
+    if cmp_top > 0 { m_wins += 1 }
+    if cmp_top < 0 { b_wins += 1 }
+    rows.push(RowComparison { row: .Top, bangka_eval: bv.top_eval, mananaya_eval: mv.top_eval, winner: win_top, points: pts_top })
+
+    let cmp_mid = compare_evaluated_hands(mv.middle_eval, bv.middle_eval)
+    let win_mid: Side = if cmp_mid > 0 { .Mananaya } else if cmp_mid < 0 { .Bangka } else { .Tie }
+    let pts_mid = if cmp_mid > 0 { stakes.middle } else if cmp_mid < 0 { -stakes.middle } else { 0 }
+    row_score += pts_mid
+    if cmp_mid > 0 { m_wins += 1 }
+    if cmp_mid < 0 { b_wins += 1 }
+    rows.push(RowComparison { row: .Middle, bangka_eval: bv.middle_eval, mananaya_eval: mv.middle_eval, winner: win_mid, points: pts_mid })
+
+    let cmp_bot = compare_evaluated_hands(mv.bottom_eval, bv.bottom_eval)
+    let win_bot: Side = if cmp_bot > 0 { .Mananaya } else if cmp_bot < 0 { .Bangka } else { .Tie }
+    let pts_bot = if cmp_bot > 0 { stakes.bottom } else if cmp_bot < 0 { -stakes.bottom } else { 0 }
+    row_score += pts_bot
+    if cmp_bot > 0 { m_wins += 1 }
+    if cmp_bot < 0 { b_wins += 1 }
+    rows.push(RowComparison { row: .Bottom, bangka_eval: bv.bottom_eval, mananaya_eval: mv.bottom_eval, winner: win_bot, points: pts_bot })
+
+    let pusoy_winner: Option<Side> = if m_wins == 3 { .Some(.Mananaya) } else if b_wins == 3 { .Some(.Bangka) } else { .None }
+    let net_m = if m_wins == 3 { pusoy_payout } else if b_wins == 3 { -pusoy_payout } else { row_score }
+    let pusoy_reason: Option<PusoyReason> = if pusoy_winner is .Some(_) { .Some(.Sweep) } else { .None }
+
+    MatchupResult {
+        mananaya_seat: mananaya_seat,
+        bangka_seat: bangka_seat,
+        taya: bet,
+        surrendered: false,
+        mananaya_foul: false,
+        bangka_foul: false,
+        rows: rows,
+        pusoy_winner: pusoy_winner,
+        pusoy_reason: pusoy_reason,
+        net_mananaya_points: net_m,
+        net_bangka_points: -net_m,
+    }
+}
+
+pub fn score_round(
+    round_number: u64,
+    bangka_seat: u64,
+    seats: [RoundSeatInput],
+    rules: HouseRules
+) -> RoundResult {
+    let bangka_opt: Option<RoundSeatInput> = .None
+    for s in seats {
+        if s.seat_index == bangka_seat {
+            bangka_opt = .Some(RoundSeatInput {
+                seat_index: s.seat_index,
+                ayos: s.ayos.clone(),
+                surrendered: s.surrendered,
+                taya: s.taya,
+            })
+        }
+    }
+    let bangka = bangka_opt.unwrap_or(RoundSeatInput {
+        seat_index: bangka_seat,
+        ayos: .None,
+        surrendered: false,
+        taya: rules.bet_amount,
+    })
+
+    let seat_deltas: Vec<i64> = Vec.filled(4, 0)
+    let matchups: Vec<MatchupResult> = Vec.with_capacity(3)
+
+    for seat in seats {
+        if seat.seat_index == bangka_seat {
+            continue
+        }
+        let matchup = score_matchup(
+            seat.seat_index,
+            bangka_seat,
+            seat.ayos.clone(),
+            bangka.ayos.clone(),
+            seat.surrendered,
+            rules
+        )
+        seat_deltas[seat.seat_index] = seat_deltas[seat.seat_index] + matchup.net_mananaya_points
+        seat_deltas[bangka_seat] = seat_deltas[bangka_seat] + matchup.net_bangka_points
+        matchups.push(matchup)
+    }
+
+    RoundResult {
+        round_number: round_number,
+        bangka_seat: bangka_seat,
+        matchups: matchups,
+        seat_deltas: seat_deltas,
+    }
+}

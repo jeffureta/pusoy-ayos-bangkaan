@@ -22,3 +22,17 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  blood-lang:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blood Lang
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh | sh
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - name: Check and test Blood engine/server
+        working-directory: blood
+        run: |
+          blood check
+          blood test

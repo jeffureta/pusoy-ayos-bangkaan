@@ -38,7 +38,12 @@ A local Wi-Fi **Pusoy Ayos Bangkaan** (Filipino 4-player 1-vs-3 Chinese Poker) p
 
 ## TDD & Architecture Overview
 
-- **Test-Driven Development**: Run the full automated test suite with:
+- **v2.0.0 Blood Lang Engine & Server (`blood/`)**:
+  The game engine (`deck`, `hand_evaluator`, `luck`, `scoring`, `bot_ai`), `room_manager`, and HTTP/WebSocket gateway (`server`) are migrated to **Blood Lang** (`0.0.28`), with the React 19 + Vite UI connecting over native JSON WebSockets (`/ws`).
+  ```bash
+  cd blood && blood check && blood test
+  ```
+- **Test-Driven Development (Client & Integration)**: Run the automated Vitest suite with:
   ```bash
   npm test
   ```
