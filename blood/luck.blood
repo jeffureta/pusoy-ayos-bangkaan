@@ -1,0 +1,84 @@
+// Luck (royalties / automatic Pusoy) hand detection and comparison.
+
+@derive(Eq, Show)
+pub struct LuckHand {
+    pub row: RowName,
+    pub eval: EvaluatedHand,
+    pub suit: Suit,
+}
+
+pub fn is_luck_category(category: HandCategory) -> bool {
+    category == .FourOfAKind || category == .StraightFlush || category == .RoyalFlush
+}
+
+pub fn get_luck_hands(middle: [Card], bottom: [Card], rules: HouseRules) -> Vec<LuckHand> {
+    let hands: Vec<LuckHand> = Vec.new()
+    if !rules.luck_enabled {
+        return hands
+    }
+    let mid_eval = evaluate_5_card_hand(middle)
+    if is_luck_category(mid_eval.category) {
+        hands.push(LuckHand { row: .Middle, eval: mid_eval, suit: middle[0].suit })
+    }
+    let bot_eval = evaluate_5_card_hand(bottom)
+    if is_luck_category(bot_eval.category) {
+        hands.push(LuckHand { row: .Bottom, eval: bot_eval, suit: bottom[0].suit })
+    }
+    hands
+}
+
+pub fn compare_luck_hands(a: LuckHand, b: LuckHand) -> i64 {
+    let cmp = compare_evaluated_hands(a.eval, b.eval)
+    if cmp != 0 {
+        return cmp
+    }
+    if a.eval.category == .RoyalFlush && b.eval.category == .RoyalFlush {
+        let sa = suit_rank(a.suit)
+        let sb = suit_rank(b.suit)
+        if sa != sb {
+            return if sa > sb { 1 } else { -1 }
+        }
+    }
+    0
+}
+
+pub fn get_best_luck_hand(middle: [Card], bottom: [Card], rules: HouseRules) -> Option<LuckHand> {
+    let hands = get_luck_hands(middle, bottom, rules)
+    if hands.len() == 0 {
+        return .None
+    }
+    if hands.len() == 1 {
+        return hands.get_cloned(0)
+    }
+    if compare_luck_hands(hands[1], hands[0]) > 0 {
+        hands.get_cloned(1)
+    } else {
+        hands.get_cloned(0)
+    }
+}
+
+pub fn calculate_hand_luck(_top: [Card], middle: [Card], bottom: [Card], rules: HouseRules) -> LuckBreakdown {
+    let hands = get_luck_hands(middle, bottom, rules)
+    if hands.len() == 0 {
+        return LuckBreakdown { has_luck: false, middle: false, bottom: false, details: [] }
+    }
+    let has_middle = false
+    let has_bottom = false
+    let details: Vec<str> = Vec.with_capacity(hands.len())
+    for h in hands {
+        let lbl = h.eval.label.clone()
+        if h.row == .Middle {
+            has_middle = true
+            details.push("Middle ${lbl}")
+        } else {
+            has_bottom = true
+            details.push("Bottom ${lbl}")
+        }
+    }
+    LuckBreakdown {
+        has_luck: true,
+        middle: has_middle,
+        bottom: has_bottom,
+        details: details,
+    }
+}

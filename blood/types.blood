@@ -1,0 +1,203 @@
+// Core domain types for Pusoy Ayos Bangkaan (Ubiquitous Language).
+
+@derive(Copy, Eq, Hash, Show)
+pub enum Suit {
+    Spades,
+    Hearts,
+    Clubs,
+    Diamonds,
+}
+
+pub fn suit_code(s: Suit) -> str {
+    match s {
+        .Spades => "S",
+        .Hearts => "H",
+        .Clubs => "C",
+        .Diamonds => "D",
+    }
+}
+
+pub fn suit_rank(s: Suit) -> i64 {
+    match s {
+        .Spades => 4,
+        .Hearts => 3,
+        .Diamonds => 2,
+        .Clubs => 1,
+    }
+}
+
+@derive(Eq, Hash, Show)
+pub struct Card {
+    pub id: str,
+    pub rank: i64, // 2..14 (11=J, 12=Q, 13=K, 14=A)
+    pub suit: Suit,
+}
+
+pub fn make_card(rank: i64, suit: Suit) -> Card {
+    let sc = suit_code(suit)
+    Card {
+        id: "${rank}${sc}",
+        rank: rank,
+        suit: suit,
+    }
+}
+
+pub fn rank_label(rank: i64) -> str {
+    match rank {
+        2 => "2",
+        3 => "3",
+        4 => "4",
+        5 => "5",
+        6 => "6",
+        7 => "7",
+        8 => "8",
+        9 => "9",
+        10 => "10",
+        11 => "J",
+        12 => "Q",
+        13 => "K",
+        14 => "A",
+        _ => "?",
+    }
+}
+
+@derive(Copy, Eq, Hash, Show)
+pub enum HandCategory {
+    HighCard,
+    OnePair,
+    TwoPair,
+    ThreeOfAKind,
+    Straight,
+    Flush,
+    FullHouse,
+    FourOfAKind,
+    StraightFlush,
+    RoyalFlush,
+}
+
+pub fn category_rank(c: HandCategory) -> i64 {
+    match c {
+        .HighCard => 0,
+        .OnePair => 1,
+        .TwoPair => 2,
+        .ThreeOfAKind => 3,
+        .Straight => 4,
+        .Flush => 5,
+        .FullHouse => 6,
+        .FourOfAKind => 7,
+        .StraightFlush => 8,
+        .RoyalFlush => 9,
+    }
+}
+
+@derive(Eq, Show)
+pub struct EvaluatedHand {
+    pub category: HandCategory,
+    pub category_rank: i64,
+    pub tiebreakers: Vec<i64>,
+    pub label: str,
+}
+
+@derive(Eq, Show)
+pub struct Ayos {
+    pub top: Vec<Card>,
+    pub middle: Vec<Card>,
+    pub bottom: Vec<Card>,
+}
+
+@derive(Eq, Show)
+pub struct AyosValidation {
+    pub valid: bool,
+    pub is_foul: bool,
+    pub reason: Option<str>,
+    pub top_eval: EvaluatedHand,
+    pub middle_eval: EvaluatedHand,
+    pub bottom_eval: EvaluatedHand,
+}
+
+@derive(Eq, Show)
+pub struct LuckBreakdown {
+    pub has_luck: bool,
+    pub middle: bool,
+    pub bottom: bool,
+    pub details: Vec<str>,
+}
+
+@derive(Copy, Eq, Show)
+pub struct HouseRules {
+    pub allow_surrender: bool,
+    pub luck_enabled: bool,
+    pub pusoy_enabled: bool,
+    pub timer_seconds: i64,
+    pub bet_amount: i64,
+}
+
+pub fn classic_bangkaan_rules() -> HouseRules {
+    HouseRules {
+        allow_surrender: true,
+        luck_enabled: true,
+        pusoy_enabled: true,
+        timer_seconds: 60,
+        bet_amount: 20,
+    }
+}
+
+@derive(Copy, Eq, Show)
+pub struct RowStakes {
+    pub top: i64,
+    pub middle: i64,
+    pub bottom: i64,
+}
+
+@derive(Copy, Eq, Show)
+pub enum RowName {
+    Top,
+    Middle,
+    Bottom,
+}
+
+@derive(Copy, Eq, Show)
+pub enum Side {
+    Bangka,
+    Mananaya,
+    Tie,
+}
+
+@derive(Eq, Show)
+pub struct RowComparison {
+    pub row: RowName,
+    pub bangka_eval: EvaluatedHand,
+    pub mananaya_eval: EvaluatedHand,
+    pub winner: Side,
+    pub points: i64,
+}
+
+@derive(Copy, Eq, Show)
+pub enum PusoyReason {
+    Sweep,
+    Luck,
+    Foul,
+}
+
+@derive(Eq, Show)
+pub struct MatchupResult {
+    pub mananaya_seat: u64,
+    pub bangka_seat: u64,
+    pub taya: i64,
+    pub surrendered: bool,
+    pub mananaya_foul: bool,
+    pub bangka_foul: bool,
+    pub rows: Vec<RowComparison>,
+    pub pusoy_winner: Option<Side>,
+    pub pusoy_reason: Option<PusoyReason>,
+    pub net_mananaya_points: i64,
+    pub net_bangka_points: i64,
+}
+
+@derive(Eq, Show)
+pub struct RoundResult {
+    pub round_number: u64,
+    pub bangka_seat: u64,
+    pub matchups: Vec<MatchupResult>,
+    pub seat_deltas: Vec<i64>,
+}

@@ -1,0 +1,424 @@
+// RoomManager: 4-seat local Wi-Fi table state machine for Pusoy Ayos Bangkaan.
+
+@derive(Copy, Eq, Show)
+pub enum GamePhase {
+    Lobby,
+    Arranging,
+    Showdown,
+    RoundSummary,
+}
+
+@derive(Copy, Eq, Show)
+pub enum ShowdownStage {
+    Closed,
+    Open,
+}
+
+@derive(Copy, Eq, Show)
+pub enum PlayerRoundStatus {
+    Waiting,
+    Arranging,
+    Locked,
+    Surrendered,
+}
+
+@derive(Eq, Show)
+pub struct AckResult {
+    pub ok: bool,
+    pub error: Option<str>,
+}
+
+pub fn ack_ok() -> AckResult {
+    AckResult { ok: true, error: .None }
+}
+
+pub fn ack_err(msg: str) -> AckResult {
+    AckResult { ok: false, error: .Some(msg.clone()) }
+}
+
+@derive(Eq, Show)
+pub struct JoinAckResult {
+    pub ok: bool,
+    pub error: Option<str>,
+    pub player_id: Option<str>,
+    pub token: Option<str>,
+    pub seat_index: Option<u64>,
+}
+
+pub struct SeatState {
+    pub seat_index: u64,
+    pub occupied: bool,
+    pub player_id: Option<str>,
+    pub token: Option<str>,
+    pub name: str,
+    pub is_bot: bool,
+    pub is_connected: bool,
+    pub chips: i64,
+    pub taya: i64,
+    pub round_status: PlayerRoundStatus,
+    pub hand: Vec<Card>,
+    pub locked_ayos: Option<Ayos>,
+    pub is_foul: bool,
+    pub luck: Option<LuckBreakdown>,
+    pub round_delta: i64,
+}
+
+priv fn make_empty_seat(idx: u64) -> SeatState {
+    let n = idx + 1
+    SeatState {
+        seat_index: idx,
+        occupied: false,
+        player_id: .None,
+        token: .None,
+        name: "Seat ${n}",
+        is_bot: false,
+        is_connected: false,
+        chips: 0,
+        taya: 1,
+        round_status: .Waiting,
+        hand: [],
+        locked_ayos: .None,
+        is_foul: false,
+        luck: .None,
+        round_delta: 0,
+    }
+}
+
+pub struct RoomManager {
+    pub room_code: str,
+    pub join_url: str,
+    pub phase: GamePhase,
+    pub showdown_stage: Option<ShowdownStage>,
+    pub round_number: u64,
+    pub bangka_seat: u64,
+    pub rules: HouseRules,
+    pub timer_remaining: Option<i64>,
+    pub round_result: Option<RoundResult>,
+    pub deltas_applied: bool,
+    pub debug_open_hands: bool,
+    pub next_id_seq: u64,
+    pub seats: Vec<SeatState>,
+}
+
+pub fn RoomManager.new(room_code: str) -> RoomManager {
+    let seats: Vec<SeatState> = Vec.with_capacity(4)
+    for i in 0..4 {
+        seats.push(make_empty_seat(i))
+    }
+    RoomManager {
+        room_code: room_code.clone(),
+        join_url: "http://localhost:3000/play?room=${room_code}",
+        phase: .Lobby,
+        showdown_stage: .None,
+        round_number: 0,
+        bangka_seat: 0,
+        rules: classic_bangkaan_rules(),
+        timer_remaining: .None,
+        round_result: .None,
+        deltas_applied: false,
+        debug_open_hands: false,
+        next_id_seq: 1,
+        seats: seats,
+    }
+}
+
+pub fn RoomManager.next_token(mut rm: RoomManager, prefix: str) -> str {
+    let seq = rm.next_id_seq
+    rm.next_id_seq += 1
+    "${prefix}-${rm.room_code}-${seq}"
+}
+
+pub fn RoomManager.join_player(mut rm: RoomManager, name: str, existing_token: Option<str>) -> JoinAckResult {
+    if existing_token is .Some(tok) {
+        let recon = rm.reconnect_player(tok)
+        if recon.ok {
+            return recon
+        }
+    }
+    let trimmed = name.trim()
+    if trimmed.is_empty() {
+        return JoinAckResult { ok: false, error: .Some("Name is required"), player_id: .None, token: .None, seat_index: .None }
+    }
+    if rm.phase != .Lobby {
+        return JoinAckResult { ok: false, error: .Some("Cannot join after game has started"), player_id: .None, token: .None, seat_index: .None }
+    }
+    let open_idx: Option<u64> = .None
+    for i in 0..4 {
+        if !rm.seats[i].occupied {
+            open_idx = .Some(i)
+            break
+        }
+    }
+    let .Some(idx) = open_idx else {
+        return JoinAckResult { ok: false, error: .Some("Table is full"), player_id: .None, token: .None, seat_index: .None }
+    }
+    let pid = rm.next_token("p")
+    let tok = rm.next_token("tok")
+    rm.seats[idx].occupied = true
+    rm.seats[idx].player_id = .Some(pid.clone())
+    rm.seats[idx].token = .Some(tok.clone())
+    rm.seats[idx].name = trimmed
+    rm.seats[idx].is_bot = false
+    rm.seats[idx].is_connected = true
+    rm.seats[idx].round_status = .Waiting
+    rm.debug_open_hands = false
+    JoinAckResult { ok: true, error: .None, player_id: .Some(pid), token: .Some(tok), seat_index: .Some(idx) }
+}
+
+pub fn RoomManager.reconnect_player(mut rm: RoomManager, token: str) -> JoinAckResult {
+    for i in 0..4 {
+        let matched = rm.seats[i].occupied && !rm.seats[i].is_bot && rm.seats[i].token == .Some(token.clone())
+        if matched {
+            let pid = rm.seats[i].player_id.clone()
+            let tok = rm.seats[i].token.clone()
+            rm.seats[i].is_connected = true
+            return JoinAckResult {
+                ok: true,
+                error: .None,
+                player_id: pid,
+                token: tok,
+                seat_index: .Some(i),
+            }
+        }
+    }
+    JoinAckResult { ok: false, error: .Some("Invalid or expired session token"), player_id: .None, token: .None, seat_index: .None }
+}
+
+pub fn RoomManager.disconnect_player(mut rm: RoomManager, seat_index: u64) {
+    if seat_index < 4 && rm.seats[seat_index].occupied && !rm.seats[seat_index].is_bot {
+        rm.seats[seat_index].is_connected = false
+    }
+}
+
+pub fn RoomManager.add_bot(mut rm: RoomManager, preferred_seat: Option<u64>) -> AckResult {
+    if rm.phase != .Lobby {
+        return ack_err("Can only add bots in lobby")
+    }
+    let target_idx: Option<u64> = if preferred_seat is .Some(p) {
+        if p < 4 && !rm.seats[p].occupied { .Some(p) } else { .None }
+    } else {
+        let found: Option<u64> = .None
+        for i in 0..4 {
+            if !rm.seats[i].occupied {
+                found = .Some(i)
+                break
+            }
+        }
+        found
+    }
+    let .Some(idx) = target_idx else {
+        return ack_err("No available seat for bot")
+    }
+    let bot_names: Vec<str> = ["Bot Juan", "Bot Maria", "Bot Carlo", "Bot Pedro"]
+    let chosen_name = bot_names[idx].clone()
+    let pid = rm.next_token("bot")
+    rm.seats[idx].occupied = true
+    rm.seats[idx].player_id = .Some(pid)
+    rm.seats[idx].token = .None
+    rm.seats[idx].name = chosen_name
+    rm.seats[idx].is_bot = true
+    rm.seats[idx].is_connected = true
+    rm.seats[idx].round_status = .Waiting
+    ack_ok()
+}
+
+pub fn RoomManager.remove_bot(mut rm: RoomManager, seat_index: u64) -> AckResult {
+    if rm.phase != .Lobby {
+        return ack_err("Can only remove bots in lobby")
+    }
+    if seat_index >= 4 || !rm.seats[seat_index].occupied || !rm.seats[seat_index].is_bot {
+        return ack_err("No bot at that seat")
+    }
+    rm.seats[seat_index] = make_empty_seat(seat_index)
+    rm.debug_open_hands = false
+    ack_ok()
+}
+
+pub fn RoomManager.are_all_seats_bots(rm: RoomManager) -> bool {
+    for s in rm.seats {
+        if !s.occupied || !s.is_bot {
+            return false
+        }
+    }
+    true
+}
+
+pub fn RoomManager.set_debug_open_hands(mut rm: RoomManager, enabled: bool) -> AckResult {
+    if enabled && !rm.are_all_seats_bots() {
+        return ack_err("Debug open hands requires 4 bots")
+    }
+    rm.debug_open_hands = enabled
+    ack_ok()
+}
+
+pub fn RoomManager.set_bet_amount(mut rm: RoomManager, bet_amount: i64) -> AckResult {
+    if rm.phase != .Lobby && rm.phase != .RoundSummary {
+        return ack_err("Cannot change rules during an active round")
+    }
+    if bet_amount < 5 || bet_amount > 100 || bet_amount % 5 != 0 {
+        return ack_err("Bet amount must be between 5 and 100 in increments of 5")
+    }
+    rm.rules.bet_amount = bet_amount
+    for i in 0..4 {
+        rm.seats[i].taya = bet_amount
+    }
+    ack_ok()
+}
+
+pub fn RoomManager.start_round(mut rm: RoomManager, seed: u64) -> AckResult {
+    if rm.phase != .Lobby && rm.phase != .RoundSummary {
+        return ack_err("Round already in progress")
+    }
+    for s in rm.seats {
+        if !s.occupied {
+            return ack_err("All 4 seats must be occupied to start")
+        }
+    }
+    rm.round_number += 1
+    rm.phase = .Arranging
+    rm.showdown_stage = .None
+    rm.round_result = .None
+    rm.deltas_applied = false
+    rm.debug_open_hands = false
+
+    let hands = deal_hands(seed)
+    for i in 0..4 {
+        rm.seats[i].hand = hands[i].clone()
+        rm.seats[i].locked_ayos = .None
+        rm.seats[i].is_foul = false
+        rm.seats[i].luck = .None
+        rm.seats[i].round_delta = 0
+        rm.seats[i].round_status = .Arranging
+        rm.seats[i].taya = rm.rules.bet_amount
+    }
+    rm.timer_remaining = if rm.rules.timer_seconds > 0 { .Some(rm.rules.timer_seconds) } else { .None }
+    ack_ok()
+}
+
+pub fn RoomManager.lock_ayos(mut rm: RoomManager, seat_index: u64, ayos: Ayos) -> AckResult {
+    if rm.phase != .Arranging {
+        return ack_err("Not in arranging phase")
+    }
+    if seat_index >= 4 || !rm.seats[seat_index].occupied {
+        return ack_err("Seat not occupied")
+    }
+    if rm.seats[seat_index].round_status != .Arranging {
+        return ack_err("Seat already locked")
+    }
+    if ayos.top.len() != 3 || ayos.middle.len() != 5 || ayos.bottom.len() != 5 {
+        return ack_err("Ayos must have 3 top, 5 middle, and 5 bottom cards")
+    }
+    let val = validate_ayos(ayos, rm.rules)
+    rm.seats[seat_index].is_foul = val.is_foul
+    rm.seats[seat_index].luck = if val.is_foul {
+        .Some(LuckBreakdown { has_luck: false, middle: false, bottom: false, details: [] })
+    } else {
+        .Some(calculate_hand_luck(ayos.top, ayos.middle, ayos.bottom, rm.rules))
+    }
+    rm.seats[seat_index].locked_ayos = .Some(ayos.clone())
+    rm.seats[seat_index].round_status = .Locked
+    rm.check_all_locked()
+    ack_ok()
+}
+
+pub fn RoomManager.surrender(mut rm: RoomManager, seat_index: u64) -> AckResult {
+    if rm.phase != .Arranging {
+        return ack_err("Not in arranging phase")
+    }
+    if !rm.rules.allow_surrender {
+        return ack_err("Surrender is disabled")
+    }
+    if seat_index == rm.bangka_seat {
+        return ack_err("Bangka cannot surrender")
+    }
+    if seat_index >= 4 || !rm.seats[seat_index].occupied {
+        return ack_err("Seat not occupied")
+    }
+    if rm.seats[seat_index].round_status != .Arranging {
+        return ack_err("Seat already locked")
+    }
+    rm.seats[seat_index].round_status = .Surrendered
+    rm.seats[seat_index].locked_ayos = .None
+    rm.seats[seat_index].is_foul = false
+    rm.seats[seat_index].luck = .None
+    rm.check_all_locked()
+    ack_ok()
+}
+
+priv fn RoomManager.check_all_locked(mut rm: RoomManager) {
+    for s in rm.seats {
+        if s.round_status == .Arranging {
+            return
+        }
+    }
+    rm.timer_remaining = .None
+    let inputs: Vec<RoundSeatInput> = Vec.with_capacity(4)
+    for i in 0..4 {
+        let s = rm.seats[i]
+        inputs.push(RoundSeatInput {
+            seat_index: i,
+            ayos: s.locked_ayos.clone(),
+            surrendered: s.round_status == .Surrendered,
+            taya: s.taya,
+        })
+    }
+    let rr = score_round(rm.round_number, rm.bangka_seat, inputs, rm.rules)
+    for i in 0..4 {
+        rm.seats[i].round_delta = rr.seat_deltas[i]
+    }
+    rm.round_result = .Some(rr)
+    rm.phase = .Showdown
+    rm.showdown_stage = .Some(.Closed)
+}
+
+pub fn RoomManager.open_showdown(mut rm: RoomManager) -> AckResult {
+    if rm.phase != .Showdown {
+        return ack_err("Not in showdown phase")
+    }
+    if !rm.deltas_applied && rm.round_result is .Some(rr) {
+        for i in 0..4 {
+            rm.seats[i].chips += rr.seat_deltas[i]
+        }
+        rm.deltas_applied = true
+    }
+    rm.phase = .RoundSummary
+    rm.showdown_stage = .Some(.Open)
+    ack_ok()
+}
+
+pub fn RoomManager.pass_bangka(mut rm: RoomManager, target_seat: Option<u64>) -> AckResult {
+    if rm.phase != .Lobby && rm.phase != .RoundSummary {
+        return ack_err("Can only pass Bangka between rounds")
+    }
+    if target_seat is .Some(t) {
+        if t >= 4 || !rm.seats[t].occupied {
+            return ack_err("Target seat is not occupied")
+        }
+        rm.bangka_seat = t
+    } else {
+        rm.bangka_seat = (rm.bangka_seat + 1) % 4
+    }
+    ack_ok()
+}
+
+pub fn RoomManager.reset_table(mut rm: RoomManager) -> AckResult {
+    rm.phase = .Lobby
+    rm.showdown_stage = .None
+    rm.round_number = 0
+    rm.bangka_seat = 0
+    rm.timer_remaining = .None
+    rm.round_result = .None
+    rm.deltas_applied = false
+    rm.debug_open_hands = false
+    for i in 0..4 {
+        rm.seats[i].chips = 0
+        rm.seats[i].taya = 1
+        rm.seats[i].round_status = .Waiting
+        rm.seats[i].hand = []
+        rm.seats[i].locked_ayos = .None
+        rm.seats[i].is_foul = false
+        rm.seats[i].luck = .None
+        rm.seats[i].round_delta = 0
+    }
+    ack_ok()
+}

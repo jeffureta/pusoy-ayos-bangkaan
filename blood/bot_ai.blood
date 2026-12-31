@@ -1,0 +1,156 @@
+// Bot AI for choosing a valid Ayos (or Surrender when allowed and weak).
+
+@derive(Copy, Eq, Show)
+pub enum BotActionKind {
+    LockAyos,
+    Surrender,
+}
+
+@derive(Eq, Show)
+pub struct BotAction {
+    pub action: BotActionKind,
+    pub ayos: Option<Ayos>,
+    pub taya: i64,
+}
+
+priv fn clone_card(c: Card) -> Card {
+    Card { id: c.id.clone(), rank: c.rank, suit: c.suit }
+}
+
+priv fn clone_cards(cards: [Card]) -> Vec<Card> {
+    let out: Vec<Card> = Vec.with_capacity(cards.len())
+    for c in cards {
+        out.push(clone_card(c))
+    }
+    out
+}
+
+priv fn combinations_5(cards: [Card]) -> Vec<Vec<Card>> {
+    let result: Vec<Vec<Card>> = Vec.new()
+    let n = cards.len()
+    if n < 5 {
+        return result
+    }
+    for i in 0..n {
+        for j in (i + 1)..n {
+            for k in (j + 1)..n {
+                for l in (k + 1)..n {
+                    for m in (l + 1)..n {
+                        result.push([
+                            clone_card(cards[i]),
+                            clone_card(cards[j]),
+                            clone_card(cards[k]),
+                            clone_card(cards[l]),
+                            clone_card(cards[m]),
+                        ])
+                    }
+                }
+            }
+        }
+    }
+    result
+}
+
+priv struct ScoredCandidate {
+    pub cards: Vec<Card>,
+    pub eval: EvaluatedHand,
+}
+
+priv fn remaining_cards(all: [Card], used: [Card]) -> Vec<Card> {
+    let used_ids: Set<str> = Set.new()
+    for c in used {
+        used_ids.insert(c.id.clone())
+    }
+    let out: Vec<Card> = Vec.new()
+    for c in all {
+        if !used_ids.contains(c.id.clone()) {
+            out.push(clone_card(c))
+        }
+    }
+    out
+}
+
+pub fn choose_bot_action(cards: [Card], rules: HouseRules, is_bangka: bool) -> BotAction {
+    let all_bottoms = combinations_5(cards)
+    let candidates: Vec<ScoredCandidate> = Vec.with_capacity(all_bottoms.len())
+    for b in all_bottoms {
+        let ev = evaluate_5_card_hand(b)
+        candidates.push(ScoredCandidate { cards: clone_cards(b), eval: ev })
+    }
+    candidates.sort_by { a, b =>
+        let cmp = compare_evaluated_hands(b.eval, a.eval)
+        if cmp < 0 { .Less } else if cmp > 0 { .Greater } else { .Equal }
+    }
+
+    let limit = if candidates.len() < 25 { candidates.len() } else { 25 }
+    let best_ayos: Option<Ayos> = .None
+    let best_score: i64 = -1000000
+    let best_bottom_category: i64 = 0
+
+    for bi in 0..limit {
+        let bottom = clone_cards(candidates[bi].cards)
+        let bottom_eval = candidates[bi].eval.clone()
+        let rem = remaining_cards(cards, bottom)
+        let middle_combos = combinations_5(rem)
+        for middle in middle_combos {
+            let middle_eval = evaluate_5_card_hand(middle)
+            if compare_evaluated_hands(bottom_eval, middle_eval) < 0 {
+                continue
+            }
+            let top = remaining_cards(rem, middle)
+            let top_eval = evaluate_3_card_hand(top)
+            if compare_evaluated_hands(middle_eval, top_eval) < 0 {
+                continue
+            }
+            let luck = calculate_hand_luck(top, middle, bottom, rules)
+            let b_tb: i64 = if bottom_eval.tiebreakers.len() > 0 { bottom_eval.tiebreakers[0] } else { 0 }
+            let m_tb: i64 = if middle_eval.tiebreakers.len() > 0 { middle_eval.tiebreakers[0] } else { 0 }
+            let t_tb: i64 = if top_eval.tiebreakers.len() > 0 { top_eval.tiebreakers[0] } else { 0 }
+            let luck_bonus: i64 = if luck.has_luck { 500 } else { 0 }
+            let score = bottom_eval.category_rank * 100
+                + middle_eval.category_rank * 80
+                + top_eval.category_rank * 60
+                + luck_bonus
+                + b_tb
+                + m_tb
+                + t_tb
+            if score > best_score {
+                best_score = score
+                best_bottom_category = bottom_eval.category_rank
+                best_ayos = .Some(Ayos {
+                    top: clone_cards(top),
+                    middle: clone_cards(middle),
+                    bottom: clone_cards(bottom),
+                })
+            }
+        }
+    }
+
+    if best_ayos is .None {
+        let sorted = clone_cards(cards)
+        sorted.sort_by { a, b =>
+            if a.rank > b.rank { .Less } else if a.rank < b.rank { .Greater } else { .Equal }
+        }
+        let bottom: Vec<Card> = Vec.with_capacity(5)
+        let middle: Vec<Card> = Vec.with_capacity(5)
+        let top: Vec<Card> = Vec.with_capacity(3)
+        for i in 0..5 { bottom.push(clone_card(sorted[i])) }
+        for i in 5..10 { middle.push(clone_card(sorted[i])) }
+        for i in 10..13 { top.push(clone_card(sorted[i])) }
+        best_ayos = .Some(Ayos { top: top, middle: middle, bottom: bottom })
+    }
+
+    if !is_bangka && rules.allow_surrender && best_bottom_category == 0 {
+        return BotAction {
+            action: .Surrender,
+            ayos: .None,
+            taya: rules.bet_amount,
+        }
+    }
+
+    BotAction {
+        action: .LockAyos,
+        ayos: best_ayos,
+        taya: rules.bet_amount,
+    }
+}

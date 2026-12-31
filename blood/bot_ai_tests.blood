@@ -1,0 +1,29 @@
+// Bot AI tests (TDD Red step).
+
+test "choose_bot_action returns a valid non-foul Ayos for a dealt hand" {
+    let hands = deal_hands(42)
+    let rules = classic_bangkaan_rules()
+    let choice = choose_bot_action(hands[0], rules, true)
+    assert choice.action == .LockAyos
+    assert choice.taya == rules.bet_amount
+    if choice.ayos is .Some(ayos) {
+        let validation = validate_ayos(ayos, rules)
+        assert validation.valid
+        assert !validation.is_foul
+    } else {
+        assert false
+    }
+}
+
+test "choose_bot_action never surrenders as Bangka even with weak cards" {
+    let rules = classic_bangkaan_rules()
+    let weak: Vec<Card> = [
+        make_card(2, .Spades), make_card(3, .Hearts), make_card(4, .Clubs),
+        make_card(5, .Diamonds), make_card(7, .Spades), make_card(8, .Hearts),
+        make_card(9, .Clubs), make_card(10, .Diamonds), make_card(11, .Spades),
+        make_card(12, .Hearts), make_card(13, .Clubs), make_card(14, .Diamonds),
+        make_card(6, .Spades),
+    ]
+    let choice = choose_bot_action(weak, rules, true)
+    assert choice.action == .LockAyos
+}
