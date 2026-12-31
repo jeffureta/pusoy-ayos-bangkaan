@@ -1355,3 +1355,56 @@
     align-items: center;
   }
 }
+
+/* Debug Mode Guardrail UI */
+.tv-debug-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(245, 197, 66, 0.14);
+  border: 1px solid rgba(245, 197, 66, 0.45);
+  color: var(--gold);
+  font-size: clamp(0.75rem, 0.9vw, 0.85rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.tv-debug-pill:hover {
+  background: rgba(245, 197, 66, 0.24);
+  border-color: rgba(245, 197, 66, 0.75);
+}
+
+.tv-debug-pill:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.tv-debug-pill:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-debug-pill {
+    transition: none;
+  }
+}
+
+.tv-debug-section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.tv-debug-section-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 8px;
+}

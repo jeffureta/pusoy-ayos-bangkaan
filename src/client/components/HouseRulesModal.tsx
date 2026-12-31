@@ -9,6 +9,9 @@ export interface HouseRulesModalProps {
   onClose: () => void;
   onSelectPreset: (preset: HouseRulesPreset) => void;
   onUpdateRules: (partial: Partial<HouseRules>) => void;
+  canUseDebug?: boolean;
+  debugOpenHands?: boolean;
+  onToggleDebugOpenHands?: (enabled: boolean) => void;
 }
 
 const PRESETS: { id: HouseRulesPreset; label: string; desc: string }[] = [
@@ -30,6 +33,9 @@ export const HouseRulesModal: React.FC<HouseRulesModalProps> = ({
   onClose,
   onSelectPreset,
   onUpdateRules,
+  canUseDebug = false,
+  debugOpenHands = false,
+  onToggleDebugOpenHands,
 }) => {
   if (!isOpen) return null;
 
@@ -122,6 +128,25 @@ export const HouseRulesModal: React.FC<HouseRulesModalProps> = ({
             </select>
           </div>
         </div>
+
+        {canUseDebug && onToggleDebugOpenHands && (
+          <div className="tv-debug-section">
+            <div className="tv-debug-section-label">Developer / Debug</div>
+            <label className="tv-rule-item">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <span>Open Hands (Debug)</span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                  Reveals locked bot hands before showdown
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={debugOpenHands}
+                onChange={(e) => onToggleDebugOpenHands(e.target.checked)}
+              />
+            </label>
+          </div>
+        )}
       </div>
     </div>
   );

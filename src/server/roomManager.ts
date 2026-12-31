@@ -21,6 +21,7 @@ import type {
   ShowdownStage,
   TvViewState,
 } from '../shared/types.js';
+import { canEnableDebugMode } from '../shared/debugGuardrails.js';
 import type { AckResult, JoinAckResult } from '../shared/protocol.js';
 import {
   calculateHandLuck,
@@ -256,7 +257,7 @@ export class RoomManager {
   }
 
   private areAllSeatsBots(): boolean {
-    return this.seats.every((s) => s.occupied && s.isBot);
+    return canEnableDebugMode(this.seats);
   }
 
   setDebugOpenHands(enabled: boolean): AckResult {
