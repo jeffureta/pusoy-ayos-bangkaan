@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { HouseRulesModal } from '../components/HouseRulesModal.js';
 import { PersistentErrorBox } from '../components/PersistentErrorBox.js';
+import {
+  shouldShowDebugHeaderPill,
+  shouldShowDebugSection,
+} from '../../shared/debugGuardrails.js';
 import { useGameSocket } from '../hooks/useGameSocket.js';
 import '../styles/tv.css';
 import { TvLobby } from './TvLobby.js';
@@ -12,7 +16,8 @@ export const TvApp: React.FC = () => {
     useGameSocket('tv');
   const [rulesOpen, setRulesOpen] = useState(false);
 
-  const allBots = Boolean(tvState && tvState.seats.every((s) => s.occupied && s.isBot));
+  const canUseDebug = shouldShowDebugSection(tvState);
+  const showDebugPill = shouldShowDebugHeaderPill(tvState);
 
   useEffect(() => {
     if (connected && socket && !tvState) {
@@ -21,12 +26,12 @@ export const TvApp: React.FC = () => {
   }, [connected, socket, tvState]);
 
   useEffect(() => {
-    if (!tvState || !allBots || tvState.debugOpenHands) return;
+    if (!tvState || !canUseDebug || tvState.debugOpenHands) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('debug') === '1') {
       emitAction('tv:set_debug_open_hands', { enabled: true });
     }
-  }, [allBots, tvState?.debugOpenHands, tvState, emitAction]);
+  }, [canUseDebug, tvState?.debugOpenHands, tvState, emitAction]);
 
   return (
     <div className="tv-viewport">
@@ -48,15 +53,15 @@ export const TvApp: React.FC = () => {
         </div>
 
         <div className="tv-header-right">
-          {tvState && allBots && (
+          {showDebugPill && (
             <button
               type="button"
-              className={`tv-btn ${tvState.debugOpenHands ? 'tv-btn-gold' : ''}`}
-              onClick={() =>
-                emitAction('tv:set_debug_open_hands', { enabled: !tvState.debugOpenHands })
-              }
+              className="tv-debug-pill"
+              onClick={() => setRulesOpen(true)}
+              aria-label="Debug mode active — open House Rules"
+              title="Debug mode active — click to review in House Rules"
             >
-              {tvState.debugOpenHands ? 'Debug: Open Hands ON' : 'Debug: Open Hands'}
+              DEBUG
             </button>
           )}
           <div className="tv-connection-pill">
@@ -99,6 +104,11 @@ export const TvApp: React.FC = () => {
           onClose={() => setRulesOpen(false)}
           onSelectPreset={(preset) => emitAction('tv:set_rules', { preset })}
           onUpdateRules={(rules) => emitAction('tv:set_rules', { rules })}
+          canUseDebug={canUseDebug}
+          debugOpenHands={tvState.debugOpenHands}
+          onToggleDebugOpenHands={(enabled) =>
+            emitAction('tv:set_debug_open_hands', { enabled })
+          }
         />
       )}
     </div>
