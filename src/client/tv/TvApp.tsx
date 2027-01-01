@@ -81,6 +81,7 @@ export const TvApp: React.FC = () => {
           onAddBot={(seatIndex) => emitAction('tv:add_bot', { seatIndex })}
           onRemoveBot={(seatIndex) => emitAction('tv:remove_bot', { seatIndex })}
           onMakeBangka={(targetSeat) => emitAction('tv:pass_bangka', { targetSeat })}
+          onCashIn={(seatIndex, amount) => emitAction('tv:cash_in', { seatIndex, amount })}
           onOpenRules={() => setRulesOpen(true)}
           onStartRound={() => emitAction('tv:start_round')}
         />
@@ -92,6 +93,7 @@ export const TvApp: React.FC = () => {
           onOpen={() => emitAction('tv:open_showdown')}
           onStartRound={() => emitAction('tv:start_round')}
           onPassBangka={() => emitAction('tv:pass_bangka', {})}
+          onCashIn={(seatIndex, amount) => emitAction('tv:cash_in', { seatIndex, amount })}
           onOpenRules={() => setRulesOpen(true)}
           onResetTable={() => emitAction('tv:reset_table')}
         />

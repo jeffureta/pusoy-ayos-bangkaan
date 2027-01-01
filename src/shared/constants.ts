@@ -53,3 +53,9 @@ export const HOUSE_RULES_PRESETS: Record<HouseRulesPreset, HouseRules> = {
 };
 
 export const DEFAULT_HOUSE_RULES: HouseRules = HOUSE_RULES_PRESETS.classic_bangkaan;
+
+export const CASH_IN_DENOMINATIONS = [50, 100, 200, 500, 1000] as const;
+export type CashInDenomination = (typeof CASH_IN_DENOMINATIONS)[number];
+
+export const MANANAYA_MAX_LOSS_MULTIPLIER = 2;
+export const BANGKA_MAX_LOSS_MULTIPLIER = 6;

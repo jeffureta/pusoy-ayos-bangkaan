@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { CASH_IN_DENOMINATIONS } from '../../shared/constants.js';
 import type { PhoneViewState } from '../../shared/types.js';
 import { PLAYER_TOKEN_STORAGE_KEY, type GameSocket, type useGameSocket } from '../hooks/useGameSocket.js';
 
@@ -74,6 +75,14 @@ export const PhoneJoin: React.FC<PhoneJoinProps> = ({
     });
   };
 
+  const handleCashIn = (amount: number) => {
+    if (!socket || !socket.connected || busyAction) return;
+    setBusyAction(true);
+    emitAction('phone:cash_in', { amount }, () => {
+      setBusyAction(false);
+    });
+  };
+
   if (!phoneState) {
     return (
       <form className="phone-card" onSubmit={handleJoin}>
@@ -127,8 +136,36 @@ export const PhoneJoin: React.FC<PhoneJoinProps> = ({
             {phoneState.isBangka ? '👑 BANGKA' : 'MANANAYA'}
           </span>
           <div style={{ fontSize: 14, fontWeight: 700, marginTop: 4 }}>
-            Score: {phoneState.chips >= 0 ? `+${phoneState.chips}` : phoneState.chips}u
+            Balance: {phoneState.chips}
           </div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+            Buy-in: {phoneState.totalCashIn} • Net:{' '}
+            {phoneState.netChips >= 0 ? `+${phoneState.netChips}` : phoneState.netChips}
+          </div>
+        </div>
+      </div>
+
+      {phoneState.isShort && (
+        <div className="phone-short-alert" role="alert">
+          You are short for the next round — need {phoneState.requiredChips} (short by{' '}
+          {phoneState.shortfall}). Cash in below to play.
+        </div>
+      )}
+
+      <div>
+        <span className="phone-label">Cash In (Play Money)</span>
+        <div className="phone-cashin-row">
+          {CASH_IN_DENOMINATIONS.map((amt) => (
+            <button
+              key={amt}
+              type="button"
+              className="phone-cashin-btn"
+              disabled={busyAction}
+              onClick={() => handleCashIn(amt)}
+            >
+              +{amt}
+            </button>
+          ))}
         </div>
       </div>
 

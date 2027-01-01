@@ -1,4 +1,5 @@
 import React from 'react';
+import { CASH_IN_DENOMINATIONS } from '../../shared/constants.js';
 import type { SeatIndex, TvViewState } from '../../shared/types.js';
 
 export interface TvLobbyProps {
@@ -6,6 +7,7 @@ export interface TvLobbyProps {
   onAddBot: (seatIndex: SeatIndex) => void;
   onRemoveBot: (seatIndex: SeatIndex) => void;
   onMakeBangka: (seatIndex: SeatIndex) => void;
+  onCashIn?: (seatIndex: SeatIndex, amount: number) => void;
   onOpenRules: () => void;
   onStartRound: () => void;
 }
@@ -20,11 +22,13 @@ export const TvLobby: React.FC<TvLobbyProps> = ({
   onAddBot,
   onRemoveBot,
   onMakeBangka,
+  onCashIn,
   onOpenRules,
   onStartRound,
 }) => {
   const occupiedCount = state.seats.filter((s) => s.occupied).length;
   const allOccupied = occupiedCount === 4;
+  const anyShort = state.seats.some((s) => s.occupied && s.isShort);
 
   return (
     <>
@@ -85,11 +89,32 @@ export const TvLobby: React.FC<TvLobbyProps> = ({
                 <div className="tv-seat-meta">
                   <span>
                     {seat.occupied
-                      ? `Chips: ${seat.chips >= 0 ? `+${seat.chips}` : seat.chips}`
+                      ? `Balance: ${seat.chips}${seat.totalCashIn > 0 ? ` • Net: ${seat.netChips >= 0 ? `+${seat.netChips}` : seat.netChips}` : ''}`
                       : 'Waiting for player or bot'}
                   </span>
                   <span>Seat {seat.seatIndex + 1}</span>
                 </div>
+
+                {seat.occupied && seat.isShort && (
+                  <div className="tv-short-alert" role="alert">
+                    Short by {seat.shortfall} (need {seat.requiredChips})
+                  </div>
+                )}
+
+                {seat.occupied && onCashIn && (
+                  <div className="tv-cashin-row" aria-label={`Cash in for ${seat.name}`}>
+                    {CASH_IN_DENOMINATIONS.map((amt) => (
+                      <button
+                        key={amt}
+                        type="button"
+                        className="tv-cashin-btn"
+                        onClick={() => onCashIn(seat.seatIndex, amt)}
+                      >
+                        +{amt}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 <div className="tv-seat-actions">
                   {!seat.occupied ? (
@@ -154,10 +179,14 @@ export const TvLobby: React.FC<TvLobbyProps> = ({
           <button
             type="button"
             className="tv-btn tv-btn-gold tv-btn-lg"
-            disabled={!allOccupied}
+            disabled={!allOccupied || anyShort}
             onClick={onStartRound}
           >
-            {allOccupied ? 'Deal Cards' : `Need ${4 - occupiedCount} More`}
+            {!allOccupied
+              ? `Need ${4 - occupiedCount} More`
+              : anyShort
+                ? 'Waiting for Cash-In'
+                : 'Deal Cards'}
           </button>
         </div>
       </footer>
