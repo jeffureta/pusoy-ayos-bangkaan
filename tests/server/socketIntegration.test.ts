@@ -84,6 +84,11 @@ describe('socketServer integration', () => {
     );
     expect(rulesRes.ok).toBe(true);
 
+    // Cash in human seat 0 so round can start
+    await new Promise<{ ok: boolean }>((res) =>
+      tvSocket.emit('tv:cash_in', { seatIndex: 0, amount: 200 }, (r) => res(r))
+    );
+
     // 4. Start round
     const startRes = await new Promise<{ ok: boolean }>((res) =>
       tvSocket.emit('tv:start_round', (r) => res(r))
@@ -126,8 +131,8 @@ describe('socketServer integration', () => {
     expect(openRes.ok).toBe(true);
     await new Promise((r) => setTimeout(r, 30));
     expect(latestTv!.phase).toBe('ROUND_SUMMARY');
-    const totalChips = latestTv!.seats.reduce((sum, s) => sum + s.chips, 0);
-    expect(totalChips).toBe(0);
+    const totalNetChips = latestTv!.seats.reduce((sum, s) => sum + s.netChips, 0);
+    expect(totalNetChips).toBe(0);
 
     // 6. Reconnect token restore on a fresh socket
     phoneSocket.disconnect();
@@ -306,6 +311,9 @@ describe('socketServer integration', () => {
     await new Promise((resolve) =>
       tvSocket.emit('tv:set_rules', { rules: { timerSeconds: 1 } }, resolve)
     );
+    await new Promise((resolve) =>
+      tvSocket.emit('tv:cash_in', { seatIndex: 0, amount: 200 }, resolve)
+    );
     await new Promise((resolve) => tvSocket.emit('tv:start_round', resolve));
 
     await new Promise((r) => setTimeout(r, 1200));
@@ -347,6 +355,9 @@ describe('socketServer integration', () => {
     }
     await new Promise((resolve) =>
       tvSocket.emit('tv:set_rules', { rules: { timerSeconds: 1 } }, resolve)
+    );
+    await new Promise((resolve) =>
+      tvSocket.emit('tv:cash_in', { seatIndex: 0, amount: 200 }, resolve)
     );
     await new Promise((resolve) => tvSocket.emit('tv:start_round', resolve));
 

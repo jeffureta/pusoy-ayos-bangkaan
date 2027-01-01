@@ -4,14 +4,12 @@ import {
   BET_MIN,
   BET_STEP,
   DEFAULT_HOUSE_RULES,
-  HOUSE_RULES_PRESETS,
 } from '../shared/constants.js';
 import type {
   Ayos,
   Card,
   GamePhase,
   HouseRules,
-  HouseRulesPreset,
   PhoneViewState,
   PlayerRoundStatus,
   PublicSeatView,
@@ -345,16 +343,12 @@ export class RoomManager {
   }
 
   setRules(payload: {
-    preset?: HouseRulesPreset;
     rules?: Partial<HouseRules>;
   }): AckResult {
     if (this.phase !== 'LOBBY' && this.phase !== 'ROUND_SUMMARY') {
       return { ok: false, error: 'Cannot change rules during an active round' };
     }
     let nextRules = { ...this.rules };
-    if (payload.preset && HOUSE_RULES_PRESETS[payload.preset]) {
-      nextRules = { ...HOUSE_RULES_PRESETS[payload.preset], betAmount: this.rules.betAmount };
-    }
     if (payload.rules) {
       nextRules = { ...nextRules, ...payload.rules };
     }
@@ -528,12 +522,6 @@ export class RoomManager {
   surrender(seatIndex: SeatIndex): AckResult {
     if (this.phase !== 'ARRANGING') {
       return { ok: false, error: 'Not in arranging phase' };
-    }
-    if (!this.rules.allowSurrender) {
-      return { ok: false, error: 'Surrender is disabled' };
-    }
-    if (seatIndex === this.bangkaSeat) {
-      return { ok: false, error: 'Bangka cannot surrender' };
     }
     const seat = this.seats[seatIndex];
     if (!seat || !seat.occupied) {

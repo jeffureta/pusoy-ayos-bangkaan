@@ -10,7 +10,7 @@ import type {
   RoomErrorPayload,
   ServerToClientEvents,
 } from '../shared/protocol.js';
-import type { Ayos, HouseRules, HouseRulesPreset, SeatIndex } from '../shared/types.js';
+import type { Ayos, HouseRules, SeatIndex } from '../shared/types.js';
 import { logServerError } from './errorLogger.js';
 import { getNetworkInfo } from './networkInfo.js';
 import { RoomManager } from './roomManager.js';
@@ -249,9 +249,7 @@ export async function createGameServer(
         void runClientAction(client, event, meta?.roomCode, payload, ack, () => {
           const room = meta ? rooms.get(meta.roomCode) : undefined;
           if (!room) return { ok: false, error: 'Room not found' };
-          return room.setRules(
-            data as { preset?: HouseRulesPreset; rules?: Partial<HouseRules> }
-          );
+          return room.setRules(data as { rules?: Partial<HouseRules> });
         });
         return;
 

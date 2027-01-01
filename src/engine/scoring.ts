@@ -29,6 +29,7 @@ export function scoreMatchup(params: {
   mananayaAyos: Ayos | null;
   bangkaAyos: Ayos | null;
   surrendered: boolean;
+  bangkaSurrendered?: boolean;
   taya: number;
   rules: HouseRules;
 }): MatchupResult {
@@ -38,11 +39,29 @@ export function scoreMatchup(params: {
     mananayaAyos,
     bangkaAyos,
     surrendered,
+    bangkaSurrendered = false,
     rules,
   } = params;
 
   const bet = rules.betAmount;
-  const pusoyPayout = rules.pusoyEnabled ? bet * 2 : bet;
+  const pusoyPayout = bet * 2;
+
+  if (surrendered && bangkaSurrendered) {
+    return {
+      mananayaSeat,
+      bangkaSeat,
+      taya: bet,
+      surrendered: true,
+      bangkaSurrendered: true,
+      mananayaFoul: false,
+      bangkaFoul: false,
+      rows: [],
+      pusoyWinner: null,
+      pusoyReason: null,
+      netMananayaPoints: 0,
+      netBangkaPoints: 0,
+    };
+  }
 
   if (surrendered) {
     const netMananayaPoints = -bet;
@@ -51,6 +70,25 @@ export function scoreMatchup(params: {
       bangkaSeat,
       taya: bet,
       surrendered: true,
+      bangkaSurrendered: false,
+      mananayaFoul: false,
+      bangkaFoul: false,
+      rows: [],
+      pusoyWinner: null,
+      pusoyReason: null,
+      netMananayaPoints,
+      netBangkaPoints: -netMananayaPoints,
+    };
+  }
+
+  if (bangkaSurrendered) {
+    const netMananayaPoints = bet;
+    return {
+      mananayaSeat,
+      bangkaSeat,
+      taya: bet,
+      surrendered: false,
+      bangkaSurrendered: true,
       mananayaFoul: false,
       bangkaFoul: false,
       rows: [],
@@ -101,7 +139,7 @@ export function scoreMatchup(params: {
 
   // Check Luck: Four of a Kind, Straight Flush, or Royal Flush counts as an automatic Pusoy win.
   // If both players hold Luck hands, the superior 5-card hand wins (Royal Flush ties broken by suit: S > H > D > C).
-  if (rules.luckEnabled) {
+  {
     const mBestLuck = getBestLuckHand(
       mananayaAyos!.middle,
       mananayaAyos!.bottom,
@@ -231,6 +269,7 @@ export function scoreRound(params: {
       mananayaAyos: seat.ayos,
       bangkaAyos: bangka.ayos,
       surrendered: seat.surrendered,
+      bangkaSurrendered: bangka.surrendered,
       taya: rules.betAmount,
       rules,
     });

@@ -1,7 +1,6 @@
 import type {
   Ayos,
   HouseRules,
-  HouseRulesPreset,
   PhoneViewState,
   SeatIndex,
   TvViewState,
@@ -32,7 +31,7 @@ export interface ClientToServerEvents {
     ack?: (res: AckResult) => void
   ) => void;
   'tv:set_rules': (
-    payload: { preset?: HouseRulesPreset; rules?: Partial<HouseRules> },
+    payload: { rules?: Partial<HouseRules> },
     ack?: (res: AckResult) => void
   ) => void;
   'tv:start_round': (ack?: (res: AckResult) => void) => void;

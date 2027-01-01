@@ -46,19 +46,17 @@ describe('RoomManager', () => {
     expect(rm.getTvView().seats[3].occupied).toBe(false);
   });
 
-  it('updates house rules via presets and partial overrides', () => {
+  it('updates configurable house rules (betAmount and timerSeconds)', () => {
     const rm = new RoomManager({ roomCode: 'RULE', botDelayMs: 0 });
-    expect(rm.getTvView().rules.preset).toBe('classic_bangkaan');
+    expect(rm.getTvView().rules.timerSeconds).toBe(90);
 
     const res = rm.setRules({
-      preset: 'base_rules',
-      rules: { timerSeconds: 45 },
+      rules: { timerSeconds: 45, betAmount: 30 },
     });
     expect(res.ok).toBe(true);
     const rules = rm.getTvView().rules;
-    expect(rules.preset).toBe('base_rules');
-    expect(rules.allowSurrender).toBe(false);
     expect(rules.timerSeconds).toBe(45);
+    expect(rules.betAmount).toBe(30);
   });
 
   it('enforces zero card leakage in getTvView and getPhoneView during ARRANGING', () => {
@@ -121,7 +119,7 @@ describe('RoomManager', () => {
     expect(goodRes.ok).toBe(true);
   });
 
-  it('prevents Bangka from surrendering and enforces allowSurrender rule', () => {
+  it('allows both Bangka and Mananaya to surrender (Talo nalang)', () => {
     const rm = new RoomManager({ roomCode: 'SUKO', botDelayMs: 0 });
     rm.joinPlayer('Alice'); // Seat 0 = Bangka
     rm.joinPlayer('Bob');   // Seat 1 = Mananaya
@@ -131,9 +129,8 @@ describe('RoomManager', () => {
     rm.addBot();
     rm.startRound();
 
-    // Bangka cannot surrender
-    expect(rm.surrender(0).ok).toBe(false);
-    // Mananaya can surrender when allowSurrender is true
+    // Both Bangka and Mananaya can surrender
+    expect(rm.surrender(0).ok).toBe(true);
     expect(rm.surrender(1).ok).toBe(true);
   });
 

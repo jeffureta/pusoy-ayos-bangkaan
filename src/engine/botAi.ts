@@ -89,7 +89,7 @@ export function chooseBotAction(
     };
   }
 
-  if (!isBangka && rules.allowSurrender && bestBottomCategory === 0) {
+  if (bestBottomCategory === 0) {
     return { action: 'SURRENDER', taya: rules.betAmount };
   }
 

@@ -10,10 +10,6 @@ import {
 import type { HouseRules } from '../../src/shared/types.js';
 
 const DEFAULT_RULES: HouseRules = {
-  preset: 'classic_bangkaan',
-  luckEnabled: true,
-  allowSurrender: true,
-  pusoyEnabled: true,
   betAmount: 20,
   timerSeconds: 90,
 };
@@ -138,7 +134,6 @@ describe('HouseRulesModal debug section', () => {
         isOpen: true,
         rules: DEFAULT_RULES,
         onClose: () => {},
-        onSelectPreset: () => {},
         onUpdateRules: () => {},
         canUseDebug: true,
         debugOpenHands: true,
@@ -157,7 +152,6 @@ describe('HouseRulesModal debug section', () => {
         isOpen: true,
         rules: DEFAULT_RULES,
         onClose: () => {},
-        onSelectPreset: () => {},
         onUpdateRules: () => {},
         canUseDebug: false,
         debugOpenHands: false,

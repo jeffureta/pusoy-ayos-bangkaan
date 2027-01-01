@@ -205,7 +205,7 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
         </span>
         <h2 style={{ margin: '8px 0 4px', fontSize: 20 }}>
           {phoneState.roundStatus === 'LOCKED' && 'Ayos Locked In!'}
-          {phoneState.roundStatus === 'SURRENDERED' && 'Surrendered (Sukô)'}
+          {phoneState.roundStatus === 'SURRENDERED' && 'Talo nalang'}
           {phoneState.roundStatus === 'WAITING' && 'Waiting for Round...'}
         </h2>
         <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 14 }}>
@@ -233,16 +233,14 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
               </span>
             )}
 
-            {!phoneState.isBangka && phoneState.rules.allowSurrender && (
-              <button
-                type="button"
-                className="phone-btn phone-btn-danger phone-btn-sm"
-                disabled={busy}
-                onClick={() => setShowSurrenderConfirm(true)}
-              >
-                Sukô
-              </button>
-            )}
+            <button
+              type="button"
+              className="phone-btn phone-btn-danger phone-btn-sm"
+              disabled={busy}
+              onClick={() => setShowSurrenderConfirm(true)}
+            >
+              Talo nalang
+            </button>
           </div>
         </div>
       </div>
@@ -389,9 +387,11 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
       {showSurrenderConfirm && (
         <div className="modal-backdrop">
           <div className="modal-panel">
-            <h3 style={{ margin: 0 }}>Confirm Sukô (Surrender)</h3>
+            <h3 style={{ margin: 0 }}>Confirm Talo nalang</h3>
             <p style={{ margin: 0, fontSize: 14, color: 'var(--text-primary)' }}>
-              Surrender this hand and forfeit {phoneState.taya} to the Bangka?
+              {phoneState.isBangka
+                ? `Choose Talo nalang and pay ${phoneState.taya} to each playing Mananaya?`
+                : `Choose Talo nalang and forfeit ${phoneState.taya} to the Bangka?`}
             </p>
             <div className="action-bar">
               <button
@@ -406,7 +406,7 @@ export const CardArranger: React.FC<CardArrangerProps> = ({
                 className="phone-btn phone-btn-danger"
                 onClick={handleSurrender}
               >
-                Surrender
+                Talo nalang
               </button>
             </div>
           </div>

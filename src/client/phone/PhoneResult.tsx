@@ -86,9 +86,13 @@ export const PhoneResult: React.FC<PhoneResultProps> = ({ phoneState }) => {
               </div>
             </div>
 
-            {m.surrendered && (
+            {(m.surrendered || m.bangkaSurrendered) && (
               <div style={{ fontSize: 12, color: '#fecaca' }}>
-                Surrendered (Sukô)
+                {m.surrendered && m.bangkaSurrendered
+                  ? 'Talo nalang (Push)'
+                  : m.bangkaSurrendered
+                    ? 'Bangka Talo nalang'
+                    : 'Talo nalang'}
               </div>
             )}
 

@@ -4,25 +4,22 @@ import {
   compareLuckHands,
   getBestLuckHand,
 } from '../../src/engine/luck.js';
-import { DEFAULT_HOUSE_RULES, HOUSE_RULES_PRESETS } from '../../src/shared/constants.js';
+import { DEFAULT_HOUSE_RULES } from '../../src/shared/constants.js';
 import type { Card, Rank, Suit } from '../../src/shared/types.js';
 
 const c = (rank: Rank, suit: Suit): Card => ({ id: `${rank}${suit}`, rank, suit });
 
 describe('luck', () => {
-  it('returns no luck when luckEnabled is false', () => {
+  it('always evaluates luck without needing a toggle', () => {
     const res = calculateHandLuck(
       [c(14, 'S'), c(14, 'H'), c(14, 'D')],
       [c(8, 'S'), c(8, 'H'), c(8, 'D'), c(8, 'C'), c(4, 'S')],
       [c(14, 'C'), c(13, 'C'), c(12, 'C'), c(11, 'C'), c(10, 'C')],
-      HOUSE_RULES_PRESETS.base_rules
+      DEFAULT_HOUSE_RULES
     );
-    expect(res).toEqual({
-      hasLuck: false,
-      middle: false,
-      bottom: false,
-      details: [],
-    });
+    expect(res.hasLuck).toBe(true);
+    expect(res.middle).toBe(true);
+    expect(res.bottom).toBe(true);
   });
 
   it('does not treat Full House or Three of a Kind on Top as Luck', () => {

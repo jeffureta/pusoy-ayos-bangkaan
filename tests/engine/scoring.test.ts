@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calculateRowStakes, scoreMatchup, scoreRound } from '../../src/engine/scoring.js';
-import { DEFAULT_HOUSE_RULES, HOUSE_RULES_PRESETS } from '../../src/shared/constants.js';
+import { DEFAULT_HOUSE_RULES } from '../../src/shared/constants.js';
 import type { Ayos, Card, HouseRules, Rank, Suit } from '../../src/shared/types.js';
 
 const c = (rank: Rank, suit: Suit): Card => ({ id: `${rank}${suit}`, rank, suit });
@@ -78,6 +78,37 @@ describe('scoring', () => {
     expect(res.netBangkaPoints).toBe(20);
   });
 
+  it('scores Bangka surrender (Talo nalang) as 1x bet payout to playing Mananaya and push vs surrendered Mananaya', () => {
+    const vsPlaying = scoreMatchup({
+      mananayaSeat: 1,
+      bangkaSeat: 0,
+      mananayaAyos: plainStrongAyos,
+      bangkaAyos: null,
+      surrendered: false,
+      bangkaSurrendered: true,
+      taya: 20,
+      rules: rulesWithBet(20),
+    });
+    expect(vsPlaying.bangkaSurrendered).toBe(true);
+    expect(vsPlaying.netMananayaPoints).toBe(20);
+    expect(vsPlaying.netBangkaPoints).toBe(-20);
+
+    const bothSurrendered = scoreMatchup({
+      mananayaSeat: 1,
+      bangkaSeat: 0,
+      mananayaAyos: null,
+      bangkaAyos: null,
+      surrendered: true,
+      bangkaSurrendered: true,
+      taya: 20,
+      rules: rulesWithBet(20),
+    });
+    expect(bothSurrendered.surrendered).toBe(true);
+    expect(bothSurrendered.bangkaSurrendered).toBe(true);
+    expect(bothSurrendered.netMananayaPoints).toBe(0);
+    expect(bothSurrendered.netBangkaPoints).toBe(0);
+  });
+
   it('scores mixed row wins using rounded 25/50/25 row stakes', () => {
     const res20 = scoreMatchup({
       mananayaSeat: 1,
@@ -86,7 +117,7 @@ describe('scoring', () => {
       bangkaAyos: plainStrongAyos,
       surrendered: false,
       taya: 20,
-      rules: rulesWithBet(20, { luckEnabled: false }),
+      rules: rulesWithBet(20),
     });
     // top +5, middle -10, bottom +5 => 0
     expect(res20.pusoyWinner).toBeNull();
@@ -100,7 +131,7 @@ describe('scoring', () => {
       bangkaAyos: plainStrongAyos,
       surrendered: false,
       taya: 5,
-      rules: rulesWithBet(5, { luckEnabled: false }),
+      rules: rulesWithBet(5),
     });
     // top +1, middle -3, bottom +1 => -1
     expect(res5.netMananayaPoints).toBe(-1);
@@ -115,7 +146,7 @@ describe('scoring', () => {
       bangkaAyos: weakAyos,
       surrendered: false,
       taya: 5,
-      rules: rulesWithBet(5, { luckEnabled: false }),
+      rules: rulesWithBet(5),
     });
     expect(mananayaSweep.pusoyWinner).toBe('MANANAYA');
     expect(mananayaSweep.netMananayaPoints).toBe(10);
@@ -128,26 +159,11 @@ describe('scoring', () => {
       bangkaAyos: plainStrongAyos,
       surrendered: false,
       taya: 20,
-      rules: rulesWithBet(20, { luckEnabled: false }),
+      rules: rulesWithBet(20),
     });
     expect(bangkaSweep.pusoyWinner).toBe('BANGKA');
     expect(bangkaSweep.netMananayaPoints).toBe(-40);
     expect(bangkaSweep.netBangkaPoints).toBe(40);
-  });
-
-  it('scores sweep as 1x bet when pusoyEnabled is false (base_rules)', () => {
-    const res = scoreMatchup({
-      mananayaSeat: 1,
-      bangkaSeat: 0,
-      mananayaAyos: plainStrongAyos,
-      bangkaAyos: weakAyos,
-      surrendered: false,
-      taya: 20,
-      rules: { ...HOUSE_RULES_PRESETS.base_rules, betAmount: 20 },
-    });
-    expect(res.pusoyWinner).toBe('MANANAYA');
-    expect(res.netMananayaPoints).toBe(20);
-    expect(res.netBangkaPoints).toBe(-20);
   });
 
   it('does NOT treat Full House as Luck, and scores 4K/SF/RF as automatic Pusoy win with poker & suit tiebreaks', () => {

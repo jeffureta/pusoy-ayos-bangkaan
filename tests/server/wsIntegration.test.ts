@@ -130,6 +130,10 @@ describe('native WebSocket (/ws) integration', () => {
     const rulesRes = await tv.send<AckResult>('tv:set_rules', { rules: { timerSeconds: 0 } });
     expect(rulesRes.ok).toBe(true);
 
+    // Cash in human seat 0 so round can start
+    const cashInRes = await tv.send<AckResult>('tv:cash_in', { seatIndex: 0, amount: 200 });
+    expect(cashInRes.ok).toBe(true);
+
     // 4. Start round
     const startRes = await tv.send<AckResult>('tv:start_round');
     expect(startRes.ok).toBe(true);

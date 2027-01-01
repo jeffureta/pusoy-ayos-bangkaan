@@ -1,4 +1,4 @@
-import type { HouseRules, HouseRulesPreset, Rank, Suit } from './types.js';
+import type { HouseRules, Rank, Suit } from './types.js';
 
 export const SUIT_SYMBOLS: Record<Suit, string> = {
   S: '♠',
@@ -33,26 +33,10 @@ export const BET_OPTIONS: readonly number[] = Array.from(
   (_, i) => BET_MIN + i * BET_STEP
 );
 
-export const HOUSE_RULES_PRESETS: Record<HouseRulesPreset, HouseRules> = {
-  classic_bangkaan: {
-    preset: 'classic_bangkaan',
-    allowSurrender: true,
-    luckEnabled: true,
-    pusoyEnabled: true,
-    timerSeconds: 90,
-    betAmount: DEFAULT_BET,
-  },
-  base_rules: {
-    preset: 'base_rules',
-    allowSurrender: false,
-    luckEnabled: false,
-    pusoyEnabled: false,
-    timerSeconds: 0,
-    betAmount: DEFAULT_BET,
-  },
+export const DEFAULT_HOUSE_RULES: HouseRules = {
+  timerSeconds: 90,
+  betAmount: DEFAULT_BET,
 };
-
-export const DEFAULT_HOUSE_RULES: HouseRules = HOUSE_RULES_PRESETS.classic_bangkaan;
 
 export const CASH_IN_DENOMINATIONS = [50, 100, 200, 500, 1000] as const;
 export type CashInDenomination = (typeof CASH_IN_DENOMINATIONS)[number];
