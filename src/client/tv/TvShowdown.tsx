@@ -3,8 +3,10 @@ import type {
   Card,
   MatchupResult,
   PublicSeatView,
+  SeatIndex,
   TvViewState,
 } from '../../shared/types.js';
+import { CASH_IN_DENOMINATIONS } from '../../shared/constants.js';
 import { PlayingCard } from '../components/PlayingCard.js';
 import {
   evaluate3CardHand,
@@ -17,6 +19,7 @@ export interface TvShowdownProps {
   onOpen: () => void;
   onStartRound: () => void;
   onPassBangka: () => void;
+  onCashIn?: (seatIndex: SeatIndex, amount: number) => void;
   onOpenRules: () => void;
   onResetTable: () => void;
 }
@@ -183,10 +186,12 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
   onOpen,
   onStartRound,
   onPassBangka,
+  onCashIn,
   onOpenRules,
   onResetTable,
 }) => {
   const isOpen = state.phase === 'ROUND_SUMMARY' || state.showdownStage === 'OPEN';
+  const anyShort = isOpen && state.seats.some((s) => s.occupied && s.isShort);
   const cardsOpened = isCardsOpened(state);
 
   const getMatchupForSeat = (seat: PublicSeatView): MatchupResult | undefined =>
@@ -348,7 +353,10 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
                 }}
               >
                 <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 700 }}>
-                  Total: {seat.chips >= 0 ? `+${seat.chips}` : seat.chips}
+                  Balance: {seat.chips}
+                  {seat.totalCashIn > 0
+                    ? ` • Net: ${seat.netChips >= 0 ? `+${seat.netChips}` : seat.netChips}`
+                    : ''}
                 </span>
                 {isOpen && (
                   <span
@@ -360,6 +368,27 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
                   </span>
                 )}
               </div>
+
+              {isOpen && seat.occupied && seat.isShort && (
+                <div className="tv-short-alert" role="alert">
+                  Short by {seat.shortfall} (need {seat.requiredChips})
+                </div>
+              )}
+
+              {isOpen && seat.occupied && onCashIn && seat.isShort && (
+                <div className="tv-cashin-row" aria-label={`Cash in for ${seat.name}`}>
+                  {CASH_IN_DENOMINATIONS.map((amt) => (
+                    <button
+                      key={amt}
+                      type="button"
+                      className="tv-cashin-btn"
+                      onClick={() => onCashIn(seat.seatIndex, amt)}
+                    >
+                      +{amt}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           );
         })}
@@ -389,8 +418,13 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
               <button type="button" className="tv-btn" onClick={onPassBangka}>
                 Pass Bangka
               </button>
-              <button type="button" className="tv-btn tv-btn-gold" onClick={onStartRound}>
-                Deal Next Round
+              <button
+                type="button"
+                className="tv-btn tv-btn-gold"
+                disabled={anyShort}
+                onClick={onStartRound}
+              >
+                {anyShort ? 'Waiting for Cash-In' : 'Deal Next Round'}
               </button>
             </>
           )}
