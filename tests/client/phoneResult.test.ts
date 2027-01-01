@@ -56,10 +56,6 @@ function makePhoneState(
     showdownStage: 'OPEN',
     roundNumber: 1,
     rules: {
-      preset: 'classic_bangkaan',
-      allowSurrender: true,
-      luckEnabled: true,
-      pusoyEnabled: true,
       timerSeconds: 0,
       betAmount: 20,
     },

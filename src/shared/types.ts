@@ -54,10 +54,6 @@ export interface AyosValidation {
   bottomEval: EvaluatedHand;
 }
 
-export type HouseRulesPreset =
-  | 'classic_bangkaan'
-  | 'base_rules';
-
 export interface RowStakes {
   top: number;
   middle: number;
@@ -65,10 +61,6 @@ export interface RowStakes {
 }
 
 export interface HouseRules {
-  preset: HouseRulesPreset;
-  allowSurrender: boolean;
-  luckEnabled: boolean;
-  pusoyEnabled: boolean;
   timerSeconds: number; // 0 = no timer
   betAmount: number; // 5..100, step 5, default 20
 }
@@ -100,6 +92,7 @@ export interface MatchupResult {
   bangkaSeat: SeatIndex;
   taya: number;
   surrendered: boolean;
+  bangkaSurrendered?: boolean;
   mananayaFoul: boolean;
   bangkaFoul: boolean;
   rows: RowComparison[];

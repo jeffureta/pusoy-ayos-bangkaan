@@ -35,10 +35,8 @@ export function isLuckCategory(category: HandCategory): boolean {
 export function getLuckHands(
   middle: Card[],
   bottom: Card[],
-  rules: HouseRules
+  _rules?: HouseRules
 ): LuckHand[] {
-  if (!rules.luckEnabled) return [];
-
   const hands: LuckHand[] = [];
   const middleEval = evaluate5CardHand(middle);
   if (isLuckCategory(middleEval.category)) {

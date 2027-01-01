@@ -10,7 +10,7 @@ const STATUS_META: Record<PlayerRoundStatus, { label: string; className: string 
   WAITING: { label: 'Waiting...', className: 'tv-status-arranging' },
   ARRANGING: { label: 'Arranging...', className: 'tv-status-arranging' },
   LOCKED: { label: 'Ready ✓', className: 'tv-status-locked' },
-  SURRENDERED: { label: 'SUKÔ', className: 'tv-status-surrendered' },
+  SURRENDERED: { label: 'TALO NALANG', className: 'tv-status-surrendered' },
 };
 
 const FaceDownStack: React.FC = () => (

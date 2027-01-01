@@ -1,4 +1,5 @@
 import React from 'react';
+import { calculateRowStakes } from '../../engine/scoring.js';
 import type { SeatIndex, TvViewState } from '../../shared/types.js';
 
 export interface TvLobbyProps {
@@ -9,11 +10,6 @@ export interface TvLobbyProps {
   onOpenRules: () => void;
   onStartRound: () => void;
 }
-
-const PRESET_LABELS: Record<TvViewState['rules']['preset'], string> = {
-  classic_bangkaan: 'Classic Bangkaan',
-  base_rules: 'Base Rules',
-};
 
 export const TvLobby: React.FC<TvLobbyProps> = ({
   state,
@@ -132,16 +128,14 @@ export const TvLobby: React.FC<TvLobbyProps> = ({
       {/* Footer: House Rules Summary + Deal Cards CTA */}
       <footer className="tv-lobby-footer">
         <div className="tv-rules-summary">
-          <span className="tv-rules-pill">{PRESET_LABELS[state.rules.preset]}</span>
-          <span className="tv-rules-pill">
-            Pusoy: {state.rules.pusoyEnabled ? '2x' : 'Off'} • Bet: {state.rules.betAmount}
-          </span>
-          <span className="tv-rules-pill">
-            Luck: {state.rules.luckEnabled ? 'On' : 'Off'}
-          </span>
-          <span className="tv-rules-pill">
-            Sukô: {state.rules.allowSurrender ? 'On' : 'Off'}
-          </span>
+          {(() => {
+            const s = calculateRowStakes(state.rules.betAmount);
+            return (
+              <span className="tv-rules-pill">
+                Bet: {state.rules.betAmount} ({s.top}/{s.middle}/{s.bottom})
+              </span>
+            );
+          })()}
           <span className="tv-rules-pill">
             Timer: {state.rules.timerSeconds > 0 ? `${state.rules.timerSeconds}s` : 'Off'}
           </span>

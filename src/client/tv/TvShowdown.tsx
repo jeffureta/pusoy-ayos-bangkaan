@@ -253,7 +253,7 @@ export const TvShowdown: React.FC<TvShowdownProps> = ({
               <div className="tv-callout-badges">
                 {seat.isFoul && <span className="tv-callout tv-callout-sunog">SUNOG!</span>}
                 {seat.roundStatus === 'SURRENDERED' && (
-                  <span className="tv-callout tv-callout-suko">SUKÔ</span>
+                  <span className="tv-callout tv-callout-suko">TALO NALANG</span>
                 )}
               </div>
 

@@ -102,7 +102,6 @@ export const TvApp: React.FC = () => {
           isOpen={rulesOpen}
           rules={tvState.rules}
           onClose={() => setRulesOpen(false)}
-          onSelectPreset={(preset) => emitAction('tv:set_rules', { preset })}
           onUpdateRules={(rules) => emitAction('tv:set_rules', { rules })}
           canUseDebug={canUseDebug}
           debugOpenHands={tvState.debugOpenHands}
