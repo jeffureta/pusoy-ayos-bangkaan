@@ -118,6 +118,11 @@ export interface PublicSeatView {
   isConnected: boolean;
   isBangka: boolean;
   chips: number;
+  totalCashIn: number;
+  netChips: number;
+  requiredChips: number;
+  shortfall: number;
+  isShort: boolean;
   taya: number;
   roundStatus: PlayerRoundStatus;
   openedAyos?: Ayos;
@@ -148,6 +153,11 @@ export interface PhoneViewState {
   name: string;
   isBangka: boolean;
   chips: number;
+  totalCashIn: number;
+  netChips: number;
+  requiredChips: number;
+  shortfall: number;
+  isShort: boolean;
   taya: number;
   phase: GamePhase;
   showdownStage: ShowdownStage | null;

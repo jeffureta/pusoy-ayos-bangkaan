@@ -37,3 +37,9 @@ export const DEFAULT_HOUSE_RULES: HouseRules = {
   timerSeconds: 90,
   betAmount: DEFAULT_BET,
 };
+
+export const CASH_IN_DENOMINATIONS = [50, 100, 200, 500, 1000] as const;
+export type CashInDenomination = (typeof CASH_IN_DENOMINATIONS)[number];
+
+export const MANANAYA_MAX_LOSS_MULTIPLIER = 2;
+export const BANGKA_MAX_LOSS_MULTIPLIER = 6;

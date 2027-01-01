@@ -293,6 +293,14 @@ export async function createGameServer(
         });
         return;
 
+      case 'tv:cash_in':
+        void runClientAction(client, event, meta?.roomCode, payload, ack, () => {
+          const room = meta ? rooms.get(meta.roomCode) : undefined;
+          if (!room || meta?.role !== 'tv') return { ok: false, error: 'Room not found' };
+          return room.cashIn(data.seatIndex as SeatIndex, Number(data.amount));
+        });
+        return;
+
       case 'phone:join':
         void runClientAction(
           client,
@@ -381,6 +389,16 @@ export async function createGameServer(
           const res = room.leavePlayer(meta.seatIndex);
           socketMeta.delete(client.id);
           return res;
+        });
+        return;
+
+      case 'phone:cash_in':
+        void runClientAction(client, event, meta?.roomCode, payload, ack, () => {
+          const room = meta ? rooms.get(meta.roomCode) : undefined;
+          if (!room || meta?.role !== 'phone' || meta?.seatIndex === undefined) {
+            return { ok: false, error: 'Not seated in a room' };
+          }
+          return room.cashIn(meta.seatIndex, Number(data.amount));
         });
         return;
 
@@ -490,9 +508,11 @@ export async function createGameServer(
       'tv:set_rules',
       'tv:pass_bangka',
       'tv:set_debug_open_hands',
+      'tv:cash_in',
       'phone:join',
       'phone:reconnect',
       'phone:lock_ayos',
+      'phone:cash_in',
     ];
     for (const ev of eventsWithPayload) {
       socket.on(ev, ((payload: unknown, ack?: (res: AckResult) => void) => {

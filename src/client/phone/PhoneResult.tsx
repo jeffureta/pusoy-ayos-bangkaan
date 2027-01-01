@@ -63,7 +63,8 @@ export const PhoneResult: React.FC<PhoneResultProps> = ({ phoneState }) => {
             {myDelta >= 0 ? `+${myDelta}` : myDelta}u
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            Total: {chips >= 0 ? `+${chips}` : chips}u
+            Balance: {chips} • Net:{' '}
+            {phoneState.netChips >= 0 ? `+${phoneState.netChips}` : phoneState.netChips}
           </div>
         </div>
       </div>

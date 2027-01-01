@@ -45,6 +45,10 @@ export interface ClientToServerEvents {
     payload: { enabled: boolean },
     ack?: (res: AckResult) => void
   ) => void;
+  'tv:cash_in': (
+    payload: { seatIndex: SeatIndex; amount: number },
+    ack?: (res: AckResult) => void
+  ) => void;
 
   'phone:join': (
     payload: { roomCode: string; name: string; token?: string },
@@ -60,6 +64,10 @@ export interface ClientToServerEvents {
   ) => void;
   'phone:surrender': (ack?: (res: AckResult) => void) => void;
   'phone:leave': (ack?: (res: AckResult) => void) => void;
+  'phone:cash_in': (
+    payload: { amount: number },
+    ack?: (res: AckResult) => void
+  ) => void;
 }
 
 export interface RoomErrorPayload {

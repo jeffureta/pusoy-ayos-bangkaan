@@ -63,6 +63,8 @@ describe('RoomManager', () => {
     const rm = new RoomManager({ roomCode: 'PRIV', botDelayMs: 0 });
     rm.joinPlayer('Alice');
     rm.joinPlayer('Bob');
+    rm.cashIn(0, 200);
+    rm.cashIn(1, 50);
     rm.addBot();
     rm.addBot();
 
@@ -89,6 +91,7 @@ describe('RoomManager', () => {
   it('validates 13-card permutation on lockAyos and rejects duplicates or foreign cards', () => {
     const rm = new RoomManager({ roomCode: 'PERM', botDelayMs: 0 });
     rm.joinPlayer('Alice');
+    rm.cashIn(0, 200);
     rm.addBot();
     rm.addBot();
     rm.addBot();
@@ -120,6 +123,8 @@ describe('RoomManager', () => {
     const rm = new RoomManager({ roomCode: 'SUKO', botDelayMs: 0 });
     rm.joinPlayer('Alice'); // Seat 0 = Bangka
     rm.joinPlayer('Bob');   // Seat 1 = Mananaya
+    rm.cashIn(0, 200);
+    rm.cashIn(1, 50);
     rm.addBot();
     rm.addBot();
     rm.startRound();
@@ -132,6 +137,7 @@ describe('RoomManager', () => {
   it('transitions ARRANGING -> SHOWDOWN -> ROUND_SUMMARY, applies zero-sum deltas once, and rotates Bangka', async () => {
     const rm = new RoomManager({ roomCode: 'FLOW', botDelayMs: 0 });
     rm.joinPlayer('Alice');
+    rm.cashIn(0, 200);
     rm.addBot();
     rm.addBot();
     rm.addBot();
@@ -160,8 +166,8 @@ describe('RoomManager', () => {
     expect(tv.showdownStage).toBe('OPEN');
     expect(tv.roundResult).not.toBeNull();
 
-    const totalChips = tv.seats.reduce((sum, s) => sum + s.chips, 0);
-    expect(totalChips).toBe(0); // Zero-sum!
+    const totalNet = tv.seats.reduce((sum, s) => sum + s.netChips, 0);
+    expect(totalNet).toBe(0); // Zero-sum!
 
     // Pass bangka
     const passRes = rm.passBangka(2 as SeatIndex);
@@ -180,6 +186,7 @@ describe('RoomManager', () => {
       });
       rm.setRules({ rules: { timerSeconds: 2 } });
       rm.joinPlayer('Alice');
+      rm.cashIn(0, 200);
       rm.addBot();
       rm.addBot();
       rm.addBot();

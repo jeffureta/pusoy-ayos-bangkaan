@@ -19,6 +19,11 @@ import type {
   ShowdownStage,
   TvViewState,
 } from '../shared/types.js';
+import {
+  getBotAutoCashInAmount,
+  getSeatCashStatus,
+  isValidCashInAmount,
+} from '../shared/cashIn.js';
 import { canEnableDebugMode } from '../shared/debugGuardrails.js';
 import type { AckResult, JoinAckResult } from '../shared/protocol.js';
 import {
@@ -40,6 +45,7 @@ interface InternalSeat {
   isBot: boolean;
   isConnected: boolean;
   chips: number;
+  totalCashIn: number;
   taya: number;
   roundStatus: PlayerRoundStatus;
   hand: Card[];
@@ -94,6 +100,7 @@ export class RoomManager {
       isBot: false,
       isConnected: false,
       chips: 0,
+      totalCashIn: 0,
       taya: 1,
       roundStatus: 'WAITING',
       hand: [],
@@ -235,9 +242,45 @@ export class RoomManager {
     target.isBot = true;
     target.isConnected = true;
     target.roundStatus = 'WAITING';
+    this.autoCashInBots();
 
     this.notify();
     return { ok: true };
+  }
+
+  cashIn(seatIndex: SeatIndex, amount: number): AckResult {
+    if (this.phase !== 'LOBBY' && this.phase !== 'ROUND_SUMMARY') {
+      return { ok: false, error: 'Can only cash in between rounds' };
+    }
+    const seat = this.seats[seatIndex];
+    if (!seat || !seat.occupied) {
+      return { ok: false, error: 'Seat is empty' };
+    }
+    if (!isValidCashInAmount(amount)) {
+      return {
+        ok: false,
+        error: 'Cash-in amount must be 50, 100, 200, 500, or 1000',
+      };
+    }
+    seat.chips += amount;
+    seat.totalCashIn += amount;
+    this.notify();
+    return { ok: true };
+  }
+
+  private autoCashInBots(): void {
+    for (const seat of this.seats) {
+      if (!seat.occupied || !seat.isBot) continue;
+      const isBangka = seat.seatIndex === this.bangkaSeat;
+      let status = getSeatCashStatus(seat.chips, isBangka, this.rules.betAmount);
+      while (status.isShort) {
+        const amount = getBotAutoCashInAmount(status.shortfall);
+        if (amount === null) break;
+        seat.chips += amount;
+        seat.totalCashIn += amount;
+        status = getSeatCashStatus(seat.chips, isBangka, this.rules.betAmount);
+      }
+    }
   }
 
   removeBot(seatIndex: SeatIndex): AckResult {
@@ -288,6 +331,8 @@ export class RoomManager {
     seat.name = `Seat ${seat.seatIndex + 1}`;
     seat.isBot = false;
     seat.isConnected = false;
+    seat.chips = 0;
+    seat.totalCashIn = 0;
     seat.taya = 1;
     seat.roundStatus = 'WAITING';
     seat.hand = [];
@@ -322,6 +367,7 @@ export class RoomManager {
     for (const seat of this.seats) {
       seat.taya = this.rules.betAmount;
     }
+    this.autoCashInBots();
     this.notify();
     return { ok: true };
   }
@@ -332,6 +378,16 @@ export class RoomManager {
     }
     if (this.seats.some((s) => !s.occupied)) {
       return { ok: false, error: 'All 4 seats must be occupied to start' };
+    }
+    const shortSeats = this.seats.filter((s) =>
+      getSeatCashStatus(s.chips, s.seatIndex === this.bangkaSeat, this.rules.betAmount).isShort
+    );
+    if (shortSeats.length > 0) {
+      const names = shortSeats.map((s) => s.name).join(', ');
+      return {
+        ok: false,
+        error: `Short on chips: ${names} must cash in before dealing`,
+      };
     }
 
     this.clearTimers();
@@ -528,6 +584,7 @@ export class RoomManager {
         s.chips += this.roundResult.seatDeltas[s.seatIndex] ?? 0;
       }
       this.deltasApplied = true;
+      this.autoCashInBots();
     }
     this.phase = 'ROUND_SUMMARY';
     this.showdownStage = 'OPEN';
@@ -545,6 +602,7 @@ export class RoomManager {
     } else {
       this.bangkaSeat = ((this.bangkaSeat + 1) % 4) as SeatIndex;
     }
+    this.autoCashInBots();
     this.notify();
     return { ok: true };
   }
@@ -562,6 +620,7 @@ export class RoomManager {
 
     for (const s of this.seats) {
       s.chips = 0;
+      s.totalCashIn = 0;
       s.taya = 1;
       s.roundStatus = 'WAITING';
       s.hand = [];
@@ -570,12 +629,15 @@ export class RoomManager {
       s.luck = null;
       s.roundDelta = 0;
     }
+    this.autoCashInBots();
 
     this.notify();
     return { ok: true };
   }
 
   private toPublicSeat(seat: InternalSeat): PublicSeatView {
+    const isBangka = seat.seatIndex === this.bangkaSeat;
+    const cashStatus = getSeatCashStatus(seat.chips, isBangka, this.rules.betAmount);
     const openCards =
       this.phase === 'ROUND_SUMMARY' ||
       (this.debugOpenHands &&
@@ -589,8 +651,13 @@ export class RoomManager {
       name: seat.name,
       isBot: seat.isBot,
       isConnected: seat.isConnected,
-      isBangka: seat.seatIndex === this.bangkaSeat,
+      isBangka,
       chips: seat.chips,
+      totalCashIn: seat.totalCashIn,
+      netChips: seat.chips - seat.totalCashIn,
+      requiredChips: cashStatus.requiredChips,
+      shortfall: cashStatus.shortfall,
+      isShort: cashStatus.isShort,
       taya: seat.taya,
       roundStatus: seat.roundStatus,
       ...(openCards && seat.lockedAyos ? { openedAyos: seat.lockedAyos } : {}),
@@ -623,14 +690,21 @@ export class RoomManager {
   getPhoneView(seatIndex: SeatIndex): PhoneViewState | null {
     const seat = this.seats[seatIndex];
     if (!seat || !seat.occupied) return null;
+    const isBangka = seat.seatIndex === this.bangkaSeat;
+    const cashStatus = getSeatCashStatus(seat.chips, isBangka, this.rules.betAmount);
 
     return {
       roomCode: this.roomCode,
       playerId: seat.playerId!,
       seatIndex: seat.seatIndex,
       name: seat.name,
-      isBangka: seat.seatIndex === this.bangkaSeat,
+      isBangka,
       chips: seat.chips,
+      totalCashIn: seat.totalCashIn,
+      netChips: seat.chips - seat.totalCashIn,
+      requiredChips: cashStatus.requiredChips,
+      shortfall: cashStatus.shortfall,
+      isShort: cashStatus.isShort,
       taya: seat.taya,
       phase: this.phase,
       showdownStage: this.showdownStage,
